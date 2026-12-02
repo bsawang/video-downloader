@@ -226,7 +226,7 @@ export function createDownloader({ nativeFetch, toast, opfs }) {
       if (!resp.ok) {
         throw new Error(resp.status === 403 ? "视频地址已过期，请刷新页面" : "HTTP " + resp.status);
       }
-      const segments = parsePlaylist(await resp.text(), plan.playlist);
+      const segments = parsePlaylist(await resp.text(), plan.playlist, plan.segmentOrigin);
       if (!sink) {
         memoryOutput = memorySink({ bytes: 0 }, "视频过大，当前浏览器不支持整份存内存");
         sink = memoryOutput;
@@ -258,7 +258,10 @@ export function createDownloader({ nativeFetch, toast, opfs }) {
               const r = await nativeFetch(segments[index], { credentials, headers });
               if (!r.ok) throw new Error("分片 " + (index + 1) + "/" + total + " 返回 HTTP " + r.status);
               part = new Uint8Array(await r.arrayBuffer());
-              if (!part.length) throw new Error("分片 " + (index + 1) + "/" + total + " 为空");
+              // 防盗链会回 200 + 3 字节 "OK"，头部还伪装成 video/mp2t，只能看首字节
+              if (part.length < 188 || part[0] !== 0x47) {
+                throw new Error("分片 " + (index + 1) + "/" + total + " 不是视频数据（可能被防盗链拦截）");
+              }
             } catch (e) {
               fail(e);
               return;

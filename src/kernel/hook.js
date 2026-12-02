@@ -28,6 +28,16 @@ function notifyPlaylist(adapter, url, contentType) {
   } catch (e) {}
 }
 
+// 分片地址里带着站点实际使用的媒体源：有些站点清单和分片不在同一台机器上，
+// 记录它才能把清单里的相对地址还原成可下载的地址。
+function notifySegment(adapter, url) {
+  if (typeof adapter.onSegment !== "function") return;
+  if (!/\.(?:ts|m4s)(?:[?#]|$)/i.test(String(url || ""))) return;
+  try {
+    adapter.onSegment(url);
+  } catch (e) {}
+}
+
 export function installNetworkHooks(adapter, store) {
   const nativeFetch = window.fetch;
 
@@ -36,6 +46,7 @@ export function installNetworkHooks(adapter, store) {
     try {
       const url = typeof args[0] === "string" ? args[0] : (args[0] && args[0].url) || "";
       notifyPlaylist(adapter, url, resp.headers.get("content-type"));
+      notifySegment(adapter, url);
       if (adapter.sources.some((s) => s.match(url))) {
         feed(url, await resp.clone().text(), adapter, store);
       }
@@ -47,6 +58,7 @@ export function installNetworkHooks(adapter, store) {
   const origSend = XMLHttpRequest.prototype.send;
   XMLHttpRequest.prototype.open = function (method, url, ...rest) {
     this.__dlUrl = String(url);
+    notifySegment(adapter, this.__dlUrl);
     return origOpen.call(this, method, url, ...rest);
   };
   XMLHttpRequest.prototype.send = function (...args) {
