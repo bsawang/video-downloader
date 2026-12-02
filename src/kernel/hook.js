@@ -13,6 +13,21 @@ function feed(url, text, adapter, store) {
   }
 }
 
+// m3u8 地址只出现在网络请求里（MSE 播放，video.src 是 blob:），
+// 所以嗅探放在 feed 之外：不需要响应体，只要地址。
+function looksLikePlaylist(url, contentType) {
+  return /mpegurl/i.test(contentType || "") || /\.m3u8(?:[?#]|$)/i.test(String(url || ""));
+}
+
+function notifyPlaylist(adapter, url, contentType) {
+  if (typeof adapter.onPlaylist !== "function") return;
+  if (!looksLikePlaylist(url, contentType)) return;
+  try {
+    adapter.onPlaylist(url);
+    debug("playlist", String(url).slice(0, 90));
+  } catch (e) {}
+}
+
 export function installNetworkHooks(adapter, store) {
   const nativeFetch = window.fetch;
 
@@ -20,6 +35,7 @@ export function installNetworkHooks(adapter, store) {
     const resp = await nativeFetch.apply(this, args);
     try {
       const url = typeof args[0] === "string" ? args[0] : (args[0] && args[0].url) || "";
+      notifyPlaylist(adapter, url, resp.headers.get("content-type"));
       if (adapter.sources.some((s) => s.match(url))) {
         feed(url, await resp.clone().text(), adapter, store);
       }
@@ -36,8 +52,10 @@ export function installNetworkHooks(adapter, store) {
   XMLHttpRequest.prototype.send = function (...args) {
     this.addEventListener("load", () => {
       try {
+        const url = this.__dlUrl || "";
+        notifyPlaylist(adapter, url, this.getResponseHeader("content-type"));
         const text = this.responseText;
-        if (text) feed(this.__dlUrl || "", text, adapter, store);
+        if (text) feed(url, text, adapter, store);
       } catch (e) {}
     });
     return origSend.apply(this, args);

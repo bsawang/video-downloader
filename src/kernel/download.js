@@ -1,4 +1,5 @@
 import { mergeFmp4Blobs } from "./merge.js";
+import { parsePlaylist } from "./hls.js";
 
 // 内存回退上限：没有 OPFS 或没有保存对话框时，合并只能整份驻留内存
 const MERGE_MEMORY_LIMIT = 512 * 1024 * 1024;
@@ -41,13 +42,13 @@ export function createDownloader({ nativeFetch, toast, opfs }) {
     };
   }
 
-  function memorySink(budget) {
+  function memorySink(budget, tooLarge = "当前浏览器不支持大文件合并下载") {
     const chunks = [];
     return {
       async write(chunk) {
         budget.bytes += chunk.length;
         if (budget.bytes > MERGE_MEMORY_LIMIT) {
-          throw new Error("当前浏览器不支持大文件合并下载");
+          throw new Error(tooLarge);
         }
         chunks.push(chunk);
       },
@@ -213,6 +214,108 @@ export function createDownloader({ nativeFetch, toast, opfs }) {
     }
   }
 
+  // HLS：清单在点击时现取（分片地址带签名，会过期），分片并发 4 拉、按序写入。
+  // 中途失败要 abort 写入器，否则用户会拿到一个只有前几段的 .ts。
+  async function runHls(plan, writable, opts) {
+    let memoryOutput = null;
+    let sink = writable;
+    const credentials = plan.credentials || "omit";
+    const headers = plan.headers;
+    try {
+      const resp = await nativeFetch(plan.playlist, { credentials, headers });
+      if (!resp.ok) {
+        throw new Error(resp.status === 403 ? "视频地址已过期，请刷新页面" : "HTTP " + resp.status);
+      }
+      const segments = parsePlaylist(await resp.text(), plan.playlist);
+      if (!sink) {
+        memoryOutput = memorySink({ bytes: 0 }, "视频过大，当前浏览器不支持整份存内存");
+        sink = memoryOutput;
+      }
+      const total = segments.length;
+      const pending = new Array(total).fill(null); // 已拉到、等按序写入的分片
+      const waiters = new Array(total).fill(null);
+      let written = 0;
+      let failure = null;
+
+      function fail(err) {
+        failure = err;
+        for (let i = 0; i < total; i++) {
+          const wake = waiters[i];
+          if (!wake) continue;
+          waiters[i] = null;
+          wake();
+        }
+      }
+
+      async function downloadParts() {
+        let cursor = 0;
+        const worker = async () => {
+          while (!failure) {
+            const index = cursor++;
+            if (index >= total) return;
+            let part;
+            try {
+              const r = await nativeFetch(segments[index], { credentials, headers });
+              if (!r.ok) throw new Error("分片 " + (index + 1) + "/" + total + " 返回 HTTP " + r.status);
+              part = new Uint8Array(await r.arrayBuffer());
+              if (!part.length) throw new Error("分片 " + (index + 1) + "/" + total + " 为空");
+            } catch (e) {
+              fail(e);
+              return;
+            }
+            pending[index] = part;
+            const wake = waiters[index];
+            if (wake) {
+              waiters[index] = null;
+              wake();
+            }
+          }
+        };
+        const workers = [];
+        for (let i = 0; i < Math.min(4, total); i++) workers.push(worker());
+        await Promise.all(workers);
+        if (failure) throw failure;
+      }
+
+      async function writeParts() {
+        while (written < total) {
+          if (failure) throw failure;
+          if (!pending[written]) {
+            await new Promise((resolve) => {
+              waiters[written] = resolve;
+              // 注册等待后再确认一次：失败清理可能发生在赋值与等待之间
+              if (failure || pending[written]) {
+                waiters[written] = null;
+                resolve();
+              }
+            });
+            continue;
+          }
+          await sink.write(pending[written]);
+          pending[written] = null;
+          written++;
+          toast("下载中 " + written + "/" + total);
+        }
+      }
+
+      await Promise.all([downloadParts(), writeParts()]);
+      if (writable) {
+        await writable.close();
+      } else {
+        await saveBlob(memoryOutput.file(), plan.filename || opts.suggestedName);
+      }
+      toast("✓ 下载完成");
+      return true;
+    } catch (e) {
+      try {
+        if (writable) await writable.abort();
+        else if (memoryOutput) await memoryOutput.abort();
+      } catch (e2) {}
+      toast("✗ 下载失败：" + (e && e.message ? e.message : e));
+      return false;
+    }
+  }
+
   return async function download(planOrPromise, opts = {}) {
     let writable = null;
     if (opts.streamToDisk && typeof globalThis.showSaveFilePicker === "function") {
@@ -232,6 +335,9 @@ export function createDownloader({ nativeFetch, toast, opfs }) {
       if (!plan) return false;
       if (plan.merge === "fmp4" && Array.isArray(plan.parts)) {
         return await runMerged(plan, writable, opts);
+      }
+      if (plan.merge === "hls" && plan.playlist) {
+        return await runHls(plan, writable, opts);
       }
       return await runSingle(plan, writable);
     } catch (e) {
