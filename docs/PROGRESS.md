@@ -34,7 +34,20 @@
 | M10.3 | ✅ | 批次 8 |
 | M10.4 | ✅ | 批次 8 |
 
-## v0.14.5 ✅ {毒舌电影 dushe03 · HLS 清单嗅探 + 分片按序下载}
+## v0.14.6 ✅ {毒舌电影 · 分片按播放器媒体源改写 + TS 头校验，修「864 段全完成但产物 2 592 字节」}
+- 根因（真页实测）：站点把清单与分片拆到两台机器——清单源 `142.248.96.196:21306` 对每个分片统一回 `200` + 3 字节 `OK\n`（`content-type: video/mp2t` 伪装成 TS），播放器实际从 `142.248.96.195:11306` 取同一路径，返回 `200` / 269 592 B / 首字节 `0x47`
+- 实现：
+  - `kernel/hook.js`：新增分片嗅探（`.ts`/`.m4s`）→ `adapter.onSegment`，记住播放器实际使用的媒体源
+  - `kernel/hls.js`：`parsePlaylist(text, base, mediaOrigin)` 只把「与清单同源」的分片换到媒体源，跨源绝对地址保持原样
+  - `kernel/download.js`：逐段校验 `length >= 188 && b[0] === 0x47`，假数据立即报「分片 n/m 不是视频数据（可能被防盗链拦截）」并 abort
+  - `platforms/dushe/*`：媒体源写进下载计划；没有分片记录时提示「请先播放几秒再试」
+- 测试：`npm test` → 134 passed（新增换源解析、按媒体源请求、`OK` 假数据判失败 3 条）
+- 构建：`npm run build` → `dist/douyin.user.js` **105 755 B**（0.14.5 104 007 B，+1 748 B），`@version 0.14.6`
+- 发版：release v0.14.6 挂 `douyin.user.js`；固定别名 → `200`、105 755 B、`@version 0.14.6`，sha256 与本地全等（`8603456a…61ce`）
+- 真页验证（用户）：装 0.14.6 后同一集下载成功，产物为可播放 `.ts`；反馈**耗时偏长**
+- 后续方向：分片下载改多线程/多连接以缩短耗时（当前并发 4，无断点续传与优先级）
+
+## v0.14.5 ⚠️ {毒舌电影 dushe03 · HLS 清单嗅探 + 分片按序下载}（真页失败，已由 v0.14.6 修复）
 - 需求：给页面附着的下载器加 m3u8/HLS 站点（先单站点 `www.dushe03.com` 验证）；产物先出 `.ts`，不引 mux.js、不用本地 ffmpeg；只下当前集
 - 站点形态（实测）：xgplayer + xgplayer-hls（MSE，`video.src` 是 `blob:`）；单码率 media playlist，76 段 / 总 228s / 单段约 269KB（全集约 20MB）；无 `EXT-X-KEY`、无 `EXT-X-MAP`、无 `ENDLIST`、含多段 `EXT-X-DISCONTINUITY`；清单与分片均 `Access-Control-Allow-Origin: *`，无需 Cookie/Referer
 - 实现：
@@ -45,7 +58,7 @@
 - 测试：`npm test` → 131 passed（新增 `tests/hls.test.mjs` 8 条：相对地址解析 / METHOD=NONE / 四类不支持标签 / 空清单、按序写入与进度、并发上限 4、403 文案与中止、分片失败、blob 回落）
 - 构建：`npm run build` → `dist/douyin.user.js` **104 007 B**（0.14.4 94 837 B，+9 170 B），`@version 0.14.5`，`@match *://www.dushe03.com/*`
 - 发版：release v0.14.5 挂 `douyin.user.js`；固定别名 → `200`、104 007 B、`@version 0.14.5`，sha256 与本地全等（`af6d6dc0…0ce3`）
-- 真页验证：站点 `disable-devtool` 会把 CDP attach 的标签跳到百度，且本机 Chrome 拦 https 页面直连 127.0.0.1，自动化注入不可用；改为 TM 从固定别名安装后手动点一次下载，结果待回填
+- 真页验证（0.14.5 失败）：864 段全部显示「完成」，产物只有 2 592 字节（每段 3 字节 `OK`）；清单源与媒体源不同机，见 v0.14.6
 
 ## v0.14.4 ✅ {spec §M9.1/M9.3 · visitorData + 1 MiB 偏移探测 + 带上界 Range，修「持续下载报错」}
 - 缺陷 / 需求（用户反馈）：0.14.3 之后仍「持续出现下载错误」，toast 为「✗ 下载失败：Error: YouTube 直链被拒绝，请刷新页面后重试」
