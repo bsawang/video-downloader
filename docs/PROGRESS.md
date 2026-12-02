@@ -34,6 +34,19 @@
 | M10.3 | ✅ | 批次 8 |
 | M10.4 | ✅ | 批次 8 |
 
+## v0.14.5 ✅ {毒舌电影 dushe03 · HLS 清单嗅探 + 分片按序下载}
+- 需求：给页面附着的下载器加 m3u8/HLS 站点（先单站点 `www.dushe03.com` 验证）；产物先出 `.ts`，不引 mux.js、不用本地 ffmpeg；只下当前集
+- 站点形态（实测）：xgplayer + xgplayer-hls（MSE，`video.src` 是 `blob:`）；单码率 media playlist，76 段 / 总 228s / 单段约 269KB（全集约 20MB）；无 `EXT-X-KEY`、无 `EXT-X-MAP`、无 `ENDLIST`、含多段 `EXT-X-DISCONTINUITY`；清单与分片均 `Access-Control-Allow-Origin: *`，无需 Cookie/Referer
+- 实现：
+  - `kernel/hls.js`：解析单码率清单；`EXT-X-KEY`（非 NONE）/`EXT-X-STREAM-INF`/`EXT-X-MAP`/`EXT-X-BYTERANGE` 一律明确报错，不产出坏文件
+  - `kernel/hook.js`：fetch/XHR 命中 `.m3u8`（URL 或 `application/vnd.apple.mpegurl`）时调 `adapter.onPlaylist`，与原有 sources 解析互不影响
+  - `kernel/download.js`：`merge:"hls"` 分支——点击时现取清单（403 →「视频地址已过期，请刷新页面」），并发 4 拉分片、按序写入，失败 abort 半成品
+  - `platforms/dushe/*`：只匹配 `www.dushe03.com`，`.xgplayer` 挂按钮，占位条目点开现取档位，产物 `标题_1080p.ts`
+- 测试：`npm test` → 131 passed（新增 `tests/hls.test.mjs` 8 条：相对地址解析 / METHOD=NONE / 四类不支持标签 / 空清单、按序写入与进度、并发上限 4、403 文案与中止、分片失败、blob 回落）
+- 构建：`npm run build` → `dist/douyin.user.js` **104 007 B**（0.14.4 94 837 B，+9 170 B），`@version 0.14.5`，`@match *://www.dushe03.com/*`
+- 发版：release v0.14.5 挂 `douyin.user.js`；固定别名 → `200`、104 007 B、`@version 0.14.5`，sha256 与本地全等（`af6d6dc0…0ce3`）
+- 真页验证：站点 `disable-devtool` 会把 CDP attach 的标签跳到百度，且本机 Chrome 拦 https 页面直连 127.0.0.1，自动化注入不可用；改为 TM 从固定别名安装后手动点一次下载，结果待回填
+
 ## v0.14.4 ✅ {spec §M9.1/M9.3 · visitorData + 1 MiB 偏移探测 + 带上界 Range，修「持续下载报错」}
 - 缺陷 / 需求（用户反馈）：0.14.3 之后仍「持续出现下载错误」，toast 为「✗ 下载失败：Error: YouTube 直链被拒绝，请刷新页面后重试」
 - 调研（用户要求先看成熟工具怎么解，不盲试）：
