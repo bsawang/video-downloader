@@ -34,6 +34,24 @@
 | M10.3 | ✅ | 批次 8 |
 | M10.4 | ✅ | 批次 8 |
 
+## v0.15.0 ✅ {抖音图文图片下载 + creator 发布页配乐原声下载}
+- 需求（用户）：① 发布页「作品配乐」给当前试听的那条挂下载按钮，产物是 CDN 原样音频（不转码）；② 抖音图文作品（`/note/<id>`）能拿图片；口径由用户定：**优先 webp**、「全部」排菜单第一项、按钮埋点参考视频卡片
+- 真页实测（CDP，`www.douyin.com` 收藏列表 + 详情弹层）：
+  - 图文卡片 props `images[]`：每张 `urlList` = [`q75.webp` p3 节点, `q75.webp` p9 节点, `q75.jpeg`]，`downloadUrlList` = `dy-water-v2`（带水印）
+  - 列表卡片 `<img>` 加载的就是原尺寸文件（如 `note/7719728782677180395`：1440×2560 的 `~noop.jpeg`，显示 240px）；第 9 个收藏 #1–#4 为 1440×2560、#5 为 1152×2048
+  - webp vs jpeg 同分辨率不同体积：1440×2560 → webp 95 KB / jpeg 286 KB；1080×1920 → webp 123 KB / jpeg 217 KB
+  - 详情页 `~noop.jpeg` 与列表数据 `q75.jpeg` **字节完全一致**（221 986 B，SHA-256 均 `eb74fdbd472881cb…`），故无需抓详情；自行把模板改成 `~noop.jpeg`/`q100`/去掉 `~tplv-` 均 `403`（签名绑模板）
+  - 配乐卡片：`play_url` 两种形态 `/obj/ies-music/<id>.mp3` 与无扩展名 `/obj/tos-cn-ve-2774/<hash>`（`audio/mp4`）；直连 `credentials:"omit"`，`include` 被 CORS 拒
+- 实现：
+  - `platforms/douyin/rules.js`：`readNoteImages`（每张优先挑 `.webp` 那条）、`readCreatorMusic` + 试听行标记 `isCreatorMusicTarget`；新增 `/note/` 卡片锚点，挂载链与视频卡一致（`.videoImage` → `self` → `a[href*="/note/"]`）
+  - `platforms/douyin/adapter.js`：图文档位「全部（N 张）」排第一 + 逐张；文件名 `作者_描述_序号.webp`，扩展名按地址定；配乐档位单条「原声音频」，扩展名按 `Range` 探测的 `content-type` 定
+  - `kernel/download.js`：新增 `series` 计划——一组小文件顺序保存，单张失败只提示不中断
+  - `kernel/core.js`：本轮不再命中的挂载点摘除按钮（切换试听后旧行按钮不再残留）
+- 测试：`npm test` → **146 passed / 0 fail**（新增图文读写/档位/命名、配乐探测与锚点、series 下载）
+- 构建：`npm run build` → `dist/douyin.user.js` **113 332 B**（0.14.6 105 755 B，+7 577 B），`@version 0.15.0`
+- 发版：release v0.15.0 挂 `douyin.user.js`；固定别名 → `200`、113 332 B、`@version 0.15.0`，sha256 与本地全等（`019ef11e…74a5`）
+- 未覆盖：图文**详情弹层**（`modal-video-container`）内暂未挂按钮，本次只挂列表卡片
+
 ## v0.14.6 ✅ {毒舌电影 · 分片按播放器媒体源改写 + TS 头校验，修「864 段全完成但产物 2 592 字节」}
 - 根因（真页实测）：站点把清单与分片拆到两台机器——清单源 `142.248.96.196:21306` 对每个分片统一回 `200` + 3 字节 `OK\n`（`content-type: video/mp2t` 伪装成 TS），播放器实际从 `142.248.96.195:11306` 取同一路径，返回 `200` / 269 592 B / 首字节 `0x47`
 - 实现：
