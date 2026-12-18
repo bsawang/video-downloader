@@ -203,6 +203,32 @@ test("下载：非 2xx 提示 HTTP 状态码", async () => {
   }
 });
 
+test("下载：图文「全部」逐张保存，某张失败不影响已保存的", async () => {
+  const dom = stubDom();
+  const toasts = [];
+  const nativeFetch = async (url) => {
+    if (/bad\.webp/.test(url)) return { ok: false, status: 404, headers: new Headers() };
+    return { ok: true, status: 200, headers: new Headers(), blob: async () => new Blob(["x"]) };
+  };
+  try {
+    const download = createDownloader({ nativeFetch, toast: (m) => toasts.push(m) });
+    const ok = await download({
+      series: true,
+      files: [
+        { url: "https://cdn.example/i1.webp", filename: "a_1.webp", credentials: "omit" },
+        { url: "https://cdn.example/bad.webp", filename: "a_2.webp", credentials: "omit" },
+        { url: "https://cdn.example/i3.webp", filename: "a_3.webp", credentials: "omit" },
+      ],
+    });
+    assert.equal(ok, true);
+    assert.deepEqual(dom.clicked.map((c) => c.download), ["a_1.webp", "a_3.webp"]);
+    assert.ok(toasts.includes("✗ 第 2 张失败：HTTP 404"));
+    assert.equal(toasts.at(-1), "✓ 下载完成 2/3");
+  } finally {
+    dom.restore();
+  }
+});
+
 test("下载：plan 可以是 Promise，流式写盘不建 blob", async () => {
   const dom = stubDom();
   const toasts = [];

@@ -1,4 +1,4 @@
-import { rules, sources, readAwemeInfo } from "./rules.js";
+import { rules, sources, readAwemeInfo, readCreatorMusic, readNoteImages } from "./rules.js";
 import { normalizeQuality, sortStreams, sanitizeName } from "../../kernel/extract.js";
 
 function normalizeStreams(raw) {
@@ -36,10 +36,95 @@ function parse(raw) {
 }
 
 function resolveDownload(item, stream) {
+  // 配乐原声：CDN 直给的文件，浏览器内不转码，扩展名按实际容器定
+  if (item && item.music) {
+    return Promise.resolve(musicExt(stream.url)).then((ext) => ({
+      url: stream.url,
+      credentials: "omit",
+      filename: sanitizeName((item.author ? item.author + "_" : "") + (item.title || "配乐")) + "." + ext,
+    }));
+  }
+  // 图文：每条 stream 是一张图，「全部」走一组文件顺序保存
+  if (item && item.images) {
+    const base = sanitizeName((item.author ? item.author + "_" : "") + (item.title || "图文"));
+    if (stream.kind === "all") {
+      return {
+        series: true,
+        files: item.images.map((url, i) => ({
+          url,
+          credentials: "omit",
+          filename: base + "_" + (i + 1) + imageExt(url),
+        })),
+      };
+    }
+    const index = typeof stream.index === "number" ? stream.index : 0;
+    return {
+      url: stream.url,
+      credentials: "omit",
+      filename: base + "_" + (index + 1) + imageExt(stream.url),
+    };
+  }
   return {
     url: stream.url,
     credentials: "omit",
     filename: sanitizeName(item.author + "_" + item.title + "_" + stream.label) + ".mp4",
+  };
+}
+
+function imageExt(url) {
+  const m = String(url || "").match(/\.(webp|jpe?g|png|avif)(?:[?#]|$)/i);
+  if (!m) return ".jpg";
+  const ext = m[1].toLowerCase();
+  return ext === "jpeg" ? ".jpg" : "." + ext;
+}
+
+const AUDIO_EXT = {
+  "audio/mpeg": "mp3",
+  "audio/mp3": "mp3",
+  "audio/mp4": "m4a",
+  "audio/x-m4a": "m4a",
+  "audio/aac": "aac",
+};
+
+// 一半的配乐地址不带扩展名（/obj/tos-cn-ve-2774/<hash>），实测是 audio/mp4 容器；
+// 只靠地址猜会把 m4a 存成 .mp3，只能先探一个字节看 CDN 回的 content-type
+export async function musicExt(url) {
+  const m = String(url || "").match(/\.(mp3|m4a|aac)(?:[?#]|$)/i);
+  if (m) return m[1].toLowerCase();
+  try {
+    const resp = await globalThis.fetch(url, { credentials: "omit", headers: { Range: "bytes=0-0" } });
+    const ct = String(resp.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
+    if (AUDIO_EXT[ct]) return AUDIO_EXT[ct];
+  } catch (e) {}
+  return "mp3";
+}
+
+// 配乐卡片的档位只有一条（那条 CDN 原声），标题/作者取组件 props
+function musicItem(videoId, el) {
+  const music = readCreatorMusic(el);
+  if (!music) return null;
+  return {
+    videoId,
+    title: music.title || "配乐",
+    author: music.author,
+    streams: [{ label: "原声音频", url: music.url }],
+    music: true,
+  };
+}
+
+// 图文卡片：档位是一组图片地址，「全部」排第一，后面逐张
+function noteItem(videoId, el) {
+  const note = readNoteImages(el);
+  if (!note) return null;
+  return {
+    videoId,
+    title: note.title || "图文",
+    author: note.author,
+    images: note.urls,
+    streams: [
+      { label: "全部（" + note.urls.length + " 张）", kind: "all", url: "" },
+      ...note.urls.map((url, i) => ({ label: "第 " + (i + 1) + " 张", kind: "image", index: i, url })),
+    ],
   };
 }
 
@@ -85,4 +170,7 @@ export const douyinAdapter = {
   parse,
   normalizeStreams,
   resolveDownload,
+  // 只有配乐/图文卡片需要占位条目：它们的档位不在仓库、也不在网络响应里
+  stub: (videoId, el, rule) =>
+    rule && rule.music ? musicItem(videoId, el) : rule && rule.note ? noteItem(videoId, el) : null,
 };

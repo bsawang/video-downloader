@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFiberAwemeId, rules } from "../src/platforms/douyin/rules.js";
+import { readFiberAwemeId, readCreatorMusic, rules } from "../src/platforms/douyin/rules.js";
 
 function elWithFiber(chain) {
   const a = { querySelector: () => null };
@@ -40,4 +40,63 @@ test("详情弹层规则优先挂到播放器盒子，self 排最后", () => {
     rule.mount.indexOf(".basePlayerContainer") < rule.mount.indexOf("self"),
     "播放器容器必须排在 self 之前，否则右侧面板展开后按钮不跟随"
   );
+});
+
+const MUSIC_PROPS = {
+  id: "7714629413057628982",
+  title: "@龙小旭创作的原声",
+  author: "龙小旭",
+  play_url: "https://sf11-cdn-tos.douyinstatic.com/obj/ies-music/7714629474989509439.mp3",
+  isSelected: false,
+};
+
+function musicCard(props, active = true) {
+  const cover = { querySelector: () => null };
+  cover["__reactFiber$m1"] = { memoizedProps: {}, return: { memoizedProps: props, return: null } };
+  return {
+    querySelector: (sel) =>
+      sel === '[class*="cover-container-"]'
+        ? cover
+        : sel === '[class*="playing-border"][class*="active-"]' && active
+          ? { className: "playing-border-Q4OOVY active-VjN2WT" }
+          : null,
+  };
+}
+
+test("readCreatorMusic 从配乐卡片组件 props 取原声地址", () => {
+  const music = readCreatorMusic(musicCard({ ...MUSIC_PROPS, isSelected: true }));
+  assert.equal(music.id, "7714629413057628982");
+  assert.equal(music.title, "@龙小旭创作的原声");
+  assert.equal(music.author, "龙小旭");
+  assert.equal(music.url, MUSIC_PROPS.play_url);
+  assert.equal(music.selected, true);
+});
+
+test("readCreatorMusic 链路里没有 play_url 返回 null", () => {
+  assert.equal(readCreatorMusic({ querySelector: () => null }), null);
+});
+
+test("配乐锚点只覆盖 creator 发布页，且只命中试听中的那一行", () => {
+  const rule = rules.anchors.find((r) => r.music);
+  assert.ok(rule, "缺少配乐锚点");
+  assert.ok(rule.pageScope.test("/creator-micro/content/post/image"), "发布页必须命中");
+  assert.ok(!rule.pageScope.test("/user/abc"), "普通抖音页不能命中");
+  assert.deepEqual(rule.mount, ['[class*="cover-container-"]']);
+  // isSelected 标记优先：没有 active 边框也认
+  assert.equal(rule.idFrom(musicCard({ ...MUSIC_PROPS, isSelected: true }, false)), "7714629413057628982");
+  // 只有 active 边框（props 里没标记）也认
+  assert.equal(rule.idFrom(musicCard(MUSIC_PROPS, true)), "7714629413057628982");
+  // 未试听的行两个标记都没有，不挂按钮
+  assert.equal(rule.idFrom(musicCard(MUSIC_PROPS, false)), null);
+});
+
+test("图文锚点与视频卡片同一套挂载链，只认 /note/ 链接", () => {
+  const rule = rules.anchors.find((r) => r.note);
+  assert.ok(rule, "缺少图文锚点");
+  assert.ok(rule.pageScope.test("/user/self"), "主页收藏列表必须命中");
+  assert.deepEqual(rule.mount, [".videoImage", "self", 'a[href*="/note/"]']);
+  assert.equal(rule.idFrom.type, "innerHref");
+  assert.deepEqual("/note/7719728782677180395?count=10".match(rule.idFrom.pattern).slice(1), [
+    "7719728782677180395",
+  ]);
 });

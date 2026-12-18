@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { douyinAdapter, fiberToRaw } from "../src/platforms/douyin/adapter.js";
+import { douyinAdapter, fiberToRaw, musicExt } from "../src/platforms/douyin/adapter.js";
+import { readNoteImages } from "../src/platforms/douyin/rules.js";
 import { scanDomSources } from "../src/kernel/hook.js";
 import { createStore } from "../src/kernel/store.js";
 
@@ -71,4 +72,132 @@ test("douyin-fiber 源从列表卡片读数据", () => {
   assert.equal(items.length, 1);
   assert.equal(items[0].videoId, "7701655982320979215");
   assert.equal(items[0].streams.length, 3);
+});
+
+const MUSIC_URL = "https://sf11-cdn-tos.douyinstatic.com/obj/ies-music/7714629474989509439.mp3";
+const MUSIC_PROPS = {
+  id: "7714629413057628982",
+  title: "@龙小旭创作的原声",
+  author: "龙小旭",
+  play_url: MUSIC_URL,
+  isSelected: true,
+};
+
+function musicCard(props) {
+  const cover = { querySelector: () => null };
+  cover["__reactFiber$m1"] = { memoizedProps: {}, return: { memoizedProps: props, return: null } };
+  return { querySelector: (sel) => (sel === '[class*="cover-container-"]' ? cover : null) };
+}
+
+test("配乐 stub 只对配乐锚点生效，档位就是那条 CDN 原声", () => {
+  const el = musicCard(MUSIC_PROPS);
+  const item = douyinAdapter.stub("7714629413057628982", el, { music: true });
+  assert.equal(item.videoId, "7714629413057628982");
+  assert.equal(item.author, "龙小旭");
+  assert.deepEqual(item.streams, [{ label: "原声音频", url: MUSIC_URL }]);
+  // 普通视频锚点没有配乐会话，不能凭空造条目
+  assert.equal(douyinAdapter.stub("7701655982320979215", el, {}), null);
+});
+
+test("配乐下载按地址扩展名命名，凭据 omit", async () => {
+  const plan = await douyinAdapter.resolveDownload(
+    { music: true, title: "@龙小旭创作的原声", author: "龙小旭" },
+    { url: MUSIC_URL }
+  );
+  assert.equal(plan.url, MUSIC_URL);
+  assert.equal(plan.credentials, "omit");
+  assert.equal(plan.filename, "龙小旭_@龙小旭创作的原声.mp3");
+});
+
+test("无扩展名的配乐地址按 content-type 定成 m4a", async () => {
+  const url = "https://sf6-cdn-tos.douyinstatic.com/obj/tos-cn-ve-2774/o8eWaS8DzG5b0mTgUAciZoWfQFkG9TnZDIxBeC";
+  const oldFetch = globalThis.fetch;
+  globalThis.fetch = async () => ({ headers: { get: () => "audio/mp4" } });
+  try {
+    assert.equal(await musicExt(url), "m4a");
+  } finally {
+    globalThis.fetch = oldFetch;
+  }
+});
+
+test("探测失败时退回 mp3，不阻断下载", async () => {
+  const oldFetch = globalThis.fetch;
+  globalThis.fetch = async () => {
+    throw new Error("network down");
+  };
+  try {
+    assert.equal(await musicExt("https://sf6-cdn-tos.douyinstatic.com/obj/tos-cn-ve-2774/unknown"), "mp3");
+  } finally {
+    globalThis.fetch = oldFetch;
+  }
+});
+
+const NOTE_INFO = {
+  awemeId: "7719728782677180395",
+  desc: "18 夏日。#人造人18号 #龙珠Z",
+  awemeType: 68,
+  authorInfo: { nickname: "御弟哥哥" },
+  images: [
+    {
+      width: 1440,
+      height: 2560,
+      uri: "tos-cn-i-0813/i1",
+      urlList: [
+        "https://p3/i1~tplv-dy-aweme-images:q75.webp?s=1",
+        "https://p9/i1~tplv-dy-aweme-images:q75.webp?s=2",
+        "https://p3/i1~tplv-dy-aweme-images:q75.jpeg?s=3",
+      ],
+    },
+    {
+      width: 1152,
+      height: 2048,
+      uri: "tos-cn-i-0813/i2",
+      urlList: [
+        "https://p3/i2~tplv-dy-aweme-images:q75.jpeg?s=4",
+        "https://p3/i2~tplv-dy-aweme-images:q75.webp?s=5",
+      ],
+    },
+  ],
+};
+
+function noteCard(info) {
+  const a = { querySelector: () => null };
+  a["__reactFiber$n1"] = { memoizedProps: {}, return: { memoizedProps: { awemeInfo: info }, return: null } };
+  return { querySelector: (sel) => (sel === "a" ? a : null) };
+}
+
+test("readNoteImages 取每张图的 webp，标题作者来自 props", () => {
+  const note = readNoteImages(noteCard(NOTE_INFO));
+  assert.equal(note.id, "7719728782677180395");
+  assert.equal(note.author, "御弟哥哥");
+  assert.equal(note.urls.length, 2);
+  assert.match(note.urls[0], /q75\.webp/);
+  // 第一条不是 webp 的图也要挑出 webp
+  assert.match(note.urls[1], /q75\.webp/);
+});
+
+test("图文 stub：「全部」排第一，后面逐张；普通锚点不生效", () => {
+  const item = douyinAdapter.stub("7719728782677180395", noteCard(NOTE_INFO), { note: true });
+  assert.equal(item.images.length, 2);
+  assert.equal(item.streams[0].label, "全部（2 张）");
+  assert.equal(item.streams[0].kind, "all");
+  assert.deepEqual(
+    item.streams.slice(1).map((s) => s.label),
+    ["第 1 张", "第 2 张"]
+  );
+  assert.equal(douyinAdapter.stub("7719728782677180395", noteCard(NOTE_INFO), {}), null);
+});
+
+test("图文下载：全部走一组文件，单张按序号命名", async () => {
+  const item = douyinAdapter.stub("1", noteCard(NOTE_INFO), { note: true });
+  const all = douyinAdapter.resolveDownload(item, item.streams[0]);
+  assert.equal(all.series, true);
+  assert.deepEqual(
+    all.files.map((f) => f.filename),
+    ["御弟哥哥_18 夏日。#人造人18号 #龙珠Z_1.webp", "御弟哥哥_18 夏日。#人造人18号 #龙珠Z_2.webp"]
+  );
+  assert.equal(all.files[0].credentials, "omit");
+  const one = douyinAdapter.resolveDownload(item, item.streams[2]);
+  assert.equal(one.url, item.images[1]);
+  assert.match(one.filename, /_2\.webp$/);
 });

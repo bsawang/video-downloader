@@ -19,6 +19,55 @@ export function readFiberAwemeId(el) {
   return info ? String(info.awemeId) : null;
 }
 
+// creator 发布页「选择音乐」面板：每张配乐卡片的组件 props 里直接带着 CDN 原声地址
+// （play_url，实测两种形态：/obj/ies-music/<id>.mp3 与无扩展名的 /obj/tos-cn-ve-2774/<hash>），
+// 正在试听/已选用的那一行 isSelected 为 true，其余为 false。
+export function readCreatorMusic(el) {
+  const host = el.querySelector('[class*="cover-container-"]') || el;
+  const key = Object.keys(host).find((k) => k.startsWith("__reactFiber$"));
+  if (!key) return null;
+  let fiber = host[key];
+  for (let i = 0; fiber && i < 12; i++, fiber = fiber.return) {
+    const p = fiber.memoizedProps;
+    if (!p || typeof p.play_url !== "string" || !p.play_url) continue;
+    return {
+      id: String(p.id || p.play_url),
+      title: String(p.title || ""),
+      author: String(p.author || ""),
+      url: p.play_url,
+      selected: p.isSelected === true,
+    };
+  }
+  return null;
+}
+
+// 试听行同时有 active 边框标记，props 读不到时用它兜底（类名带哈希，只能前缀匹配）
+export function isCreatorMusicTarget(el, music) {
+  if (!music) return false;
+  if (music.selected) return true;
+  return !!el.querySelector('[class*="playing-border"][class*="active-"]');
+}
+
+// 图文作品（awemeType 68）：卡片 props 的 images 里每张图 urlList = [webp, webp(另一节点), jpeg]，
+// 实测三者分辨率一致（如 1440×2560），webp 体积约为 jpeg 的 1/3，所以优先 webp。
+export function readNoteImages(el) {
+  const info = readAwemeInfo(el);
+  if (!info || !Array.isArray(info.images) || !info.images.length) return null;
+  const urls = info.images
+    .map((im) => {
+      const list = (im && im.urlList) || [];
+      return list.find((u) => /\.webp(?:[?#]|$)/i.test(String(u))) || list[0] || "";
+    })
+    .filter(Boolean);
+  if (!urls.length) return null;
+  return {
+    id: String(info.awemeId),
+    title: String(info.desc || ""),
+    author: (info.authorInfo && info.authorInfo.nickname) || "",
+    urls,
+  };
+}
+
 // 抖音的全部平台差异集中在此文件。kernel 不得引用本文件的任何字符串。
 export const sources = [
   {
@@ -69,6 +118,15 @@ export const rules = {
     {
       selector: 'ul[data-e2e="scroll-list"] > li',
       pageScope: /^\/user\//,
+      note: true,
+      idFrom: { type: "innerHref", selector: 'a[href*="/note/"]', pattern: /\/note\/(\d+)/ },
+      kind: "card",
+      // 与视频卡片同一套挂载链：图文卡片没有 .videoImage，最终落到相对定位的 <a>
+      mount: [".videoImage", "self", 'a[href*="/note/"]'],
+    },
+    {
+      selector: 'ul[data-e2e="scroll-list"] > li',
+      pageScope: /^\/user\//,
       idFrom: { type: "innerHref", selector: 'a[href*="/video/"]', pattern: /\/video\/(\d+)/ },
       kind: "card",
       mount: [".videoImage", "self", 'a[href*="/video/"]'],
@@ -78,6 +136,19 @@ export const rules = {
       idFrom: readFiberAwemeId,
       kind: "card",
       mount: ["self"],
+    },
+    {
+      // creator 发布页配乐面板：只给正在试听的那一行挂按钮，整列不嗅探。
+      // 按钮挂在封面角上——卡片内只有封面是定位元素，挂在别处绝对定位会跑到页面左上角。
+      selector: '[class*="card-wrapper-"]',
+      pageScope: /^\/creator-micro\//,
+      music: true,
+      idFrom: (el) => {
+        const music = readCreatorMusic(el);
+        return isCreatorMusicTarget(el, music) ? music.id : null;
+      },
+      kind: "card",
+      mount: ['[class*="cover-container-"]'],
     },
   ],
   fallback: { title: "抖音视频", author: "当前播放", label: "当前清晰度" },

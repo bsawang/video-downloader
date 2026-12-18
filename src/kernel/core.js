@@ -7,6 +7,9 @@ import { createDownloader } from "./download.js";
 export function start(adapter) {
   const store = createStore();
   const renderedIds = new WeakMap();
+  // 挂过按钮的节点：本轮不再命中的（配乐试听换到另一行）要把按钮摘掉，
+  // WeakMap 不能遍历，只能另记一份
+  const mountedEls = new Set();
   const anchorsHooked = new WeakSet();
   let fallbackUrl = null;
   let lastPerfUrl = null;
@@ -76,6 +79,18 @@ export function start(adapter) {
 
   function renderAll() {
     const found = scan(adapter.anchors);
+    const foundEls = new Set(found.map((f) => f.el));
+    for (const el of mountedEls) {
+      if (foundEls.has(el)) continue;
+      mountedEls.delete(el);
+      const prev = renderedIds.get(el);
+      if (prev) {
+        renderedIds.delete(el);
+        if (prev.btn.isConnected) prev.btn.remove();
+        overlayItems.delete(prev.btn);
+      }
+      el.querySelectorAll("[data-dl-icon]").forEach((b) => b.remove());
+    }
     for (const [btn, target] of overlayItems) {
       if (!btn.isConnected || !target.isConnected) {
         btn.remove();
@@ -153,6 +168,7 @@ export function start(adapter) {
         anchor.appendChild(btn);
         anchor.setAttribute("data-dl-hover", "1");
       }
+      mountedEls.add(el);
       // hover 预取：等用户点开时档位大概率已到位；节点复用后 videoId 会变，所以每次读当前映射
       if (adapter.prefetch && !anchorsHooked.has(anchor)) {
         anchorsHooked.add(anchor);

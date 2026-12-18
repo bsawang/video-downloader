@@ -319,6 +319,26 @@ export function createDownloader({ nativeFetch, toast, opfs }) {
     }
   }
 
+  // 一组小文件顺序保存（图文「全部」）：逐张落盘，某一张失败不影响已经存下的
+  async function runSeries(plan) {
+    const files = plan.files || [];
+    let saved = 0;
+    for (let i = 0; i < files.length; i++) {
+      const part = files[i];
+      try {
+        const resp = await nativeFetch(part.url, { credentials: part.credentials || "omit" });
+        if (!resp.ok) throw new Error("HTTP " + resp.status);
+        await saveBlob(await resp.blob(), part.filename);
+        saved++;
+        toast("已保存 " + saved + "/" + files.length);
+      } catch (e) {
+        toast("✗ 第 " + (i + 1) + " 张失败：" + (e && e.message ? e.message : e));
+      }
+    }
+    if (saved) toast("✓ 下载完成 " + saved + "/" + files.length);
+    return saved > 0;
+  }
+
   return async function download(planOrPromise, opts = {}) {
     let writable = null;
     if (opts.streamToDisk && typeof globalThis.showSaveFilePicker === "function") {
@@ -336,6 +356,9 @@ export function createDownloader({ nativeFetch, toast, opfs }) {
     try {
       const plan = await planOrPromise;
       if (!plan) return false;
+      if (plan.series && Array.isArray(plan.files)) {
+        return await runSeries(plan);
+      }
       if (plan.merge === "fmp4" && Array.isArray(plan.parts)) {
         return await runMerged(plan, writable, opts);
       }
