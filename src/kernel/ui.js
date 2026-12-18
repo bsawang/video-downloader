@@ -39,10 +39,19 @@ const CARD_ICON =
   '<path d="M9 11.9 12 14.9l3-3" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>' +
   "</svg>";
 
+// 详情按钮沿用卡片图标那套语言：半透明黑底 + 白描边 + 白箭头，只是多了「下载」两个字
+const DETAIL_ICON =
+  '<svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" focusable="false"' +
+  ' style="vertical-align:-2px;margin-right:5px">' +
+  '<path d="M12 4.6v11" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>' +
+  '<path d="M7.4 10.9 12 15.5l4.6-4.6" fill="none" stroke="#fff" stroke-width="2.4"' +
+  ' stroke-linecap="round" stroke-linejoin="round"/>' +
+  "</svg>";
+
 export function createButton(item, { isDetail, onPick, onOpen, iconRight, pos, alwaysShow, fixed }) {
   const btn = document.createElement("button");
   btn.setAttribute("data-dl-icon", "1");
-  if (isDetail) btn.textContent = "⬇ 下载";
+  if (isDetail) btn.innerHTML = DETAIL_ICON + "下载";
   else btn.innerHTML = CARD_ICON;
   btn.title = (item.title || "").slice(0, 30);
   // text-indent:0：站点有 [title^=「] 之类的规则，会把带 title 的按钮按标题排缩进
@@ -50,9 +59,9 @@ export function createButton(item, { isDetail, onPick, onOpen, iconRight, pos, a
   const cardPos = fixed ? "position:fixed;pointer-events:auto;" : "position:absolute;top:8px;right:8px;";
   btn.style.cssText = isDetail
     ? "position:absolute;" + sideCss(pos, "right:16px;bottom:16px;") + "z-index:99999;text-indent:0;" + FONT +
-      "background:rgba(47,107,255,.95);color:#fff;border:none;border-radius:10px;" +
-      "padding:10px 18px;font-size:15px;font-weight:600;cursor:pointer;" +
-      "box-shadow:0 3px 10px rgba(0,0,0,.4);"
+      "background:rgba(0,0,0,.62);color:#fff;border:1px solid rgba(255,255,255,.8);border-radius:10px;" +
+      "padding:5px 11px;font-size:13px;font-weight:600;cursor:pointer;" +
+      "box-shadow:0 2px 6px rgba(0,0,0,.45);"
     : cardPos + "z-index:99999;padding:0;line-height:0;background:none;border:none;cursor:pointer;" +
       "filter:drop-shadow(0 1px 3px rgba(0,0,0,.45));";
   // 站点 hover 预览会用覆盖层盖住缩略图、让 :hover 失效（YouTube #video-preview），
