@@ -115,8 +115,9 @@ export const rules = {
       gate: inDetailPlayback,
       // 弹层的滑动容器恒为整屏宽；右侧面板展开后收窄的是播放器，按钮必须挂在播放器盒子里才跟着动
       mount: [".videoImage", ".douyin-player-video-container", ".basePlayerContainer", "self"],
-      // 播放控制条恒占底部 48px（xgplayer-controls），按钮压在控制条上会挡住倍速/清屏
-      pos: { right: 16, bottom: 64 },
+      // 播放控制条恒占底部 48px（xgplayer-controls），按钮压在控制条上会挡住倍速/清屏；
+      // 右侧 45px 是「听抖音/分享/更多…」图标列，right:72 让按钮整体退到图标列左侧
+      pos: { right: 72, bottom: 64 },
     },
     {
       selector: "video",
@@ -126,7 +127,7 @@ export const rules = {
       resolve: (el) =>
         el.closest(".douyin-player-video-container") || el.closest(".basePlayerContainer") || el.parentElement,
       mount: [".videoImage", "self"],
-      pos: { right: 16, bottom: 64 },
+      pos: { right: 72, bottom: 64 },
     },
     {
       selector: 'ul[data-e2e="scroll-list"] > li',

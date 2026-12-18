@@ -90,12 +90,13 @@ test("配乐锚点只覆盖 creator 发布页，且只命中试听中的那一�
   assert.equal(rule.idFrom(musicCard(MUSIC_PROPS, false)), null);
 });
 
-test("详情大按钮只在详情播放出现，且让开底部控制条", () => {
+test("详情大按钮只在详情播放出现，且让开底部控制条与右侧图标列", () => {
   const anchors = rules.anchors.filter((r) => r.kind === "detail");
   assert.ok(anchors.length >= 2, "详情锚点缺失");
   for (const rule of anchors) {
     assert.equal(typeof rule.gate, "function", "缺少 gate");
-    assert.deepEqual(rule.pos, { right: 16, bottom: 64 });
+    // 右侧 45px 图标列（听抖音/更多…）在 1857~1902，按钮右边缘退到 1848 才不压它
+    assert.deepEqual(rule.pos, { right: 72, bottom: 64 });
     // 信息流卡片：不在弹层里，路径也不是详情页 → 不挂大按钮
     assert.equal(rule.gate({ closest: () => null }), false);
     // 详情弹层里的播放器 → 挂
