@@ -30,10 +30,20 @@ function sideCss(pos, fallback) {
 const FONT = 'font-family:system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",' +
   '"Segoe UI Symbol","Apple Symbols","Noto Sans Symbols 2",sans-serif;';
 
+// 卡片按钮用图标而不是文字：⬇ 在不同站点字体会被 emoji 化，且文字按钮更挡缩略图。
+// 只留一个向下的箭头，不画托盘：26px 的圆里图形占中心约 9px，够认且不糊。
+const CARD_ICON =
+  '<svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' +
+  '<circle cx="12" cy="12" r="10.7" fill="rgba(0,0,0,.62)" stroke="rgba(255,255,255,.8)" stroke-width="1.2"/>' +
+  '<path d="M12 7.8v7.1" stroke="#fff" stroke-width="1.9" stroke-linecap="round"/>' +
+  '<path d="M9 11.9 12 14.9l3-3" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>' +
+  "</svg>";
+
 export function createButton(item, { isDetail, onPick, onOpen, iconRight, pos, alwaysShow, fixed }) {
   const btn = document.createElement("button");
   btn.setAttribute("data-dl-icon", "1");
-  btn.textContent = isDetail ? "⬇ 下载" : "⬇";
+  if (isDetail) btn.textContent = "⬇ 下载";
+  else btn.innerHTML = CARD_ICON;
   btn.title = (item.title || "").slice(0, 30);
   // text-indent:0：站点有 [title^=「] 之类的规则，会把带 title 的按钮按标题排缩进
   // fixed：挂到页面级浮层（内核负责定位），用于站点覆盖层会盖住卡片按钮的场景
@@ -43,9 +53,8 @@ export function createButton(item, { isDetail, onPick, onOpen, iconRight, pos, a
       "background:rgba(47,107,255,.95);color:#fff;border:none;border-radius:10px;" +
       "padding:10px 18px;font-size:15px;font-weight:600;cursor:pointer;" +
       "box-shadow:0 3px 10px rgba(0,0,0,.4);"
-    : cardPos + "z-index:99999;text-indent:0;" + FONT +
-      "background:rgba(47,107,255,.92);color:#fff;border:none;border-radius:8px;" +
-      "padding:5px 10px;font-size:13px;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.35);";
+    : cardPos + "z-index:99999;padding:0;line-height:0;background:none;border:none;cursor:pointer;" +
+      "filter:drop-shadow(0 1px 3px rgba(0,0,0,.45));";
   // 站点 hover 预览会用覆盖层盖住缩略图、让 :hover 失效（YouTube #video-preview），
   // 这类卡片改常显，按钮自身的 z-index 高于覆盖层即可保持可点
   btn.style.display = alwaysShow ? "block" : "none";

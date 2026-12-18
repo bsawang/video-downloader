@@ -68,6 +68,14 @@ export function readNoteImages(el) {
   };
 }
 
+// 文字大按钮只属于「详情播放」：信息流的每个卡片都有自己的播放器（精选页就有一堆
+// basePlayerContainer），光看播放器结构分不开，必须认弹层容器或独立详情页路径。
+export function inDetailPlayback(el) {
+  if (el.closest('[data-e2e="modal-video-container"]')) return true;
+  const path = (globalThis.location && globalThis.location.pathname) || "";
+  return /^\/(?:video|note)\/\d+/.test(path);
+}
+
 // 抖音的全部平台差异集中在此文件。kernel 不得引用本文件的任何字符串。
 export const sources = [
   {
@@ -104,16 +112,21 @@ export const rules = {
       selector: '[class*="video_"]',
       idFrom: { type: "className", pattern: /video_(\d+)/ },
       kind: "detail",
+      gate: inDetailPlayback,
       // 弹层的滑动容器恒为整屏宽；右侧面板展开后收窄的是播放器，按钮必须挂在播放器盒子里才跟着动
       mount: [".videoImage", ".douyin-player-video-container", ".basePlayerContainer", "self"],
+      // 播放控制条恒占底部 48px（xgplayer-controls），按钮压在控制条上会挡住倍速/清屏
+      pos: { right: 16, bottom: 64 },
     },
     {
       selector: "video",
       idFrom: { type: "mediaSrc", pattern: /__vid=(\d+)/ },
       kind: "detail",
+      gate: inDetailPlayback,
       resolve: (el) =>
         el.closest(".douyin-player-video-container") || el.closest(".basePlayerContainer") || el.parentElement,
       mount: [".videoImage", "self"],
+      pos: { right: 16, bottom: 64 },
     },
     {
       selector: 'ul[data-e2e="scroll-list"] > li',

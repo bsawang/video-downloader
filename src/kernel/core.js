@@ -78,7 +78,9 @@ export function start(adapter) {
   window.addEventListener("resize", scheduleOverlay, { passive: true });
 
   function renderAll() {
-    const found = scan(adapter.anchors);
+    // 规则可以自带门槛：详情专用按钮在信息流里不该出现（每个卡片都有自己的播放器）。
+    // 先过滤再清理，页面切走后残留的按钮才会被摘掉。
+    const found = scan(adapter.anchors).filter((f) => !f.rule.gate || f.rule.gate(f.el));
     const foundEls = new Set(found.map((f) => f.el));
     for (const el of mountedEls) {
       if (foundEls.has(el)) continue;
