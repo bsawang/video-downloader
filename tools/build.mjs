@@ -14,13 +14,18 @@ const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 // 脚本头的 URL 不用改。dist/ 不入库，必须发到 Releases 才能被 TM 拉取。
 const UPDATE_URL = "https://github.com/bsawang/video-downloader/releases/latest/download/douyin.user.js";
 
+// TM 脚本列表的图标只能从 URL 取（本地文件无效），走 jsDelivr 直连仓库内的 PNG
+const ICON_URL = "https://cdn.jsdelivr.net/gh/bsawang/video-downloader@main/docs/logo/assets/vdl-app-icon-64.png";
+
 // 顺序即依赖序：被依赖者在前。
 const ORDER = [
   "kernel/extract.js",
   "kernel/store.js",
+  "kernel/settings.js",
   "kernel/hook.js",
   "kernel/mount.js",
   "kernel/ui.js",
+  "kernel/panel.js",
   "kernel/merge.js",
   "kernel/hls.js",
   "kernel/download.js",
@@ -88,6 +93,7 @@ export function build() {
     "// @description  页面附着的视频下载（抖音/B站/小红书/YouTube/毒舌电影，无后端）",
     `// @updateURL    ${UPDATE_URL}`,
     `// @downloadURL  ${UPDATE_URL}`,
+    `// @icon         ${ICON_URL}`,
     matchLines,
     "// @run-at       document-start",
     "// @grant        none",

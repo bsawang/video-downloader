@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <!-- F 实心 V 箭头：实心 V 块 + 短箭杆，箭杆压在 V 口内，同时是字母 V -->
+  <path d="M48 84 128 196 208 84 182 84 128 160 74 84Z" fill="#111111" stroke="#111111" stroke-width="8" stroke-linejoin="round"/>
+  <rect x="112" y="40" width="32" height="96" rx="6" fill="#111111"/>
+</svg>

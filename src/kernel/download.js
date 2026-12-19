@@ -1,5 +1,6 @@
 import { mergeFmp4Blobs } from "./merge.js";
 import { parsePlaylist } from "./hls.js";
+import { hasDir, grantDir, openDirWrite, saveDirBlob } from "./settings.js";
 
 // 内存回退上限：没有 OPFS 或没有保存对话框时，合并只能整份驻留内存
 const MERGE_MEMORY_LIMIT = 512 * 1024 * 1024;
@@ -87,7 +88,15 @@ export function createDownloader({ nativeFetch, toast, opfs }) {
     return received;
   }
 
-  async function saveBlob(blob, filename) {
+  // 配了下载目录就直接写进目录；没配（或权限被拒）退回 <a download> 的默认下载目录
+  async function saveBlob(blob, filename, kind) {
+    if (kind && hasDir(kind)) {
+      try {
+        if (await saveDirBlob(kind, filename, blob)) return;
+      } catch (e) {
+        toast("✗ 写入目录失败，改落默认下载目录：" + (e && e.message ? e.message : e));
+      }
+    }
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
@@ -98,7 +107,20 @@ export function createDownloader({ nativeFetch, toast, opfs }) {
     setTimeout(() => URL.revokeObjectURL(url), 10000);
   }
 
-  async function runSingle(plan, writable) {
+  // 目录写入器：大文件不必整份驻留内存，直接流进目标目录里的文件
+  async function dirWritable(kind, name) {
+    if (!kind || !name) return null;
+    try {
+      return await openDirWrite(kind, name);
+    } catch (e) {
+      toast("✗ 打开目录文件失败，改落默认下载目录：" + (e && e.message ? e.message : e));
+      return null;
+    }
+  }
+
+  async function runSingle(plan, writable, opts = {}) {
+    const kind = plan.fileKind || opts.fileKind || "video";
+    if (!writable) writable = await dirWritable(opts.dirKind, plan.filename || opts.suggestedName);
     const resp = await nativeFetch(plan.url, {
       credentials: plan.credentials || "omit",
       headers: plan.headers,
@@ -132,13 +154,15 @@ export function createDownloader({ nativeFetch, toast, opfs }) {
       return true;
     }
     const blob = new Blob(chunks, { type: resp.headers.get("content-type") || "video/mp4" });
-    await saveBlob(blob, plan.filename);
+    await saveBlob(blob, plan.filename || opts.suggestedName, kind);
     toast("✓ 下载完成");
     return true;
   }
 
-  async function runMerged(plan, writable, opts) {
+  async function runMerged(plan, writable, opts = {}) {
     if (!plan.parts || plan.parts.length < 2) throw new Error("合并计划缺少两路直链");
+    const kind = plan.fileKind || opts.fileKind || "video";
+    if (!writable) writable = await dirWritable(opts.dirKind, plan.filename || opts.suggestedName);
     const root = await tempRoot();
     const id = "dl-merge-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8);
     let videoSink = null;
@@ -190,7 +214,7 @@ export function createDownloader({ nativeFetch, toast, opfs }) {
       if (writable) {
         await writable.close();
       } else {
-        await saveBlob(memoryOutput.file(), plan.filename || opts.suggestedName);
+        await saveBlob(memoryOutput.file(), plan.filename || opts.suggestedName, kind);
       }
       toast("✓ 下载完成（已合并）");
       return true;
@@ -216,9 +240,11 @@ export function createDownloader({ nativeFetch, toast, opfs }) {
 
   // HLS：清单在点击时现取（分片地址带签名，会过期），分片并发 4 拉、按序写入。
   // 中途失败要 abort 写入器，否则用户会拿到一个只有前几段的 .ts。
-  async function runHls(plan, writable, opts) {
+  async function runHls(plan, writable, opts = {}) {
     let memoryOutput = null;
     let sink = writable;
+    const kind = plan.fileKind || opts.fileKind || "video";
+    if (!sink) sink = await dirWritable(opts.dirKind, plan.filename || opts.suggestedName);
     const credentials = plan.credentials || "omit";
     const headers = plan.headers;
     try {
@@ -305,7 +331,7 @@ export function createDownloader({ nativeFetch, toast, opfs }) {
       if (writable) {
         await writable.close();
       } else {
-        await saveBlob(memoryOutput.file(), plan.filename || opts.suggestedName);
+        await saveBlob(memoryOutput.file(), plan.filename || opts.suggestedName, kind);
       }
       toast("✓ 下载完成");
       return true;
@@ -313,6 +339,7 @@ export function createDownloader({ nativeFetch, toast, opfs }) {
       try {
         if (writable) await writable.abort();
         else if (memoryOutput) await memoryOutput.abort();
+        else if (sink && typeof sink.abort === "function") await sink.abort();
       } catch (e2) {}
       toast("✗ 下载失败：" + (e && e.message ? e.message : e));
       return false;
@@ -322,13 +349,14 @@ export function createDownloader({ nativeFetch, toast, opfs }) {
   // 一组小文件顺序保存（图文「全部」）：逐张落盘，某一张失败不影响已经存下的
   async function runSeries(plan) {
     const files = plan.files || [];
+    const kind = plan.fileKind || "image";
     let saved = 0;
     for (let i = 0; i < files.length; i++) {
       const part = files[i];
       try {
         const resp = await nativeFetch(part.url, { credentials: part.credentials || "omit" });
         if (!resp.ok) throw new Error("HTTP " + resp.status);
-        await saveBlob(await resp.blob(), part.filename);
+        await saveBlob(await resp.blob(), part.filename, kind);
         saved++;
         toast("已保存 " + saved + "/" + files.length);
       } catch (e) {
@@ -341,7 +369,14 @@ export function createDownloader({ nativeFetch, toast, opfs }) {
 
   return async function download(planOrPromise, opts = {}) {
     let writable = null;
-    if (opts.streamToDisk && typeof globalThis.showSaveFilePicker === "function") {
+    // 目录授权只能在点击的激活态里拿：先按已知类别要一次权限，拿不到就落默认下载目录
+    const earlyKind = opts.fileKind || (opts.streamToDisk ? "video" : "");
+    let dirKind = "";
+    if (earlyKind && hasDir(earlyKind)) {
+      dirKind = (await grantDir(earlyKind)) ? earlyKind : "";
+      if (!dirKind) toast("✗ 目录权限未授予，改落浏览器默认下载目录");
+    }
+    if (!dirKind && opts.streamToDisk && typeof globalThis.showSaveFilePicker === "function") {
       try {
         const pickerOpts = opts.suggestedName ? { suggestedName: opts.suggestedName } : {};
         const handle = await globalThis.showSaveFilePicker(pickerOpts);
@@ -356,16 +391,22 @@ export function createDownloader({ nativeFetch, toast, opfs }) {
     try {
       const plan = await planOrPromise;
       if (!plan) return false;
+      const fileKind = plan.fileKind || earlyKind || "video";
+      // 图文这类点击时还拿不到类别的，解析出计划后再补一次授权（此时通常仍在激活期内）
+      if (!dirKind && fileKind !== earlyKind && hasDir(fileKind) && (await grantDir(fileKind))) {
+        dirKind = fileKind;
+      }
+      const ctx = { ...opts, fileKind, dirKind: dirKind || opts.dirKind };
       if (plan.series && Array.isArray(plan.files)) {
         return await runSeries(plan);
       }
       if (plan.merge === "fmp4" && Array.isArray(plan.parts)) {
-        return await runMerged(plan, writable, opts);
+        return await runMerged(plan, writable, ctx);
       }
       if (plan.merge === "hls" && plan.playlist) {
-        return await runHls(plan, writable, opts);
+        return await runHls(plan, writable, ctx);
       }
-      return await runSingle(plan, writable);
+      return await runSingle(plan, writable, ctx);
     } catch (e) {
       try {
         if (writable) await writable.abort();

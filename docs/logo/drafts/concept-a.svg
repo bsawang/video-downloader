@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <!-- A 播放箭头：扁三角形头一看就是播放键，整体仍是下箭头 —— 视频被「取下来」 -->
+  <g fill="#111111">
+    <rect x="112" y="44" width="32" height="84" rx="6"/>
+    <path d="M68 120h120l-60 88z" stroke="#111111" stroke-width="8" stroke-linejoin="round"/>
+  </g>
+</svg>

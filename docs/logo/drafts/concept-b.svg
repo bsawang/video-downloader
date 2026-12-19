@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <!-- B 进度环：开口环 = 下载中，环内一支箭头；与现有按钮（圆 + 单箭头）同一套语言 -->
+  <g fill="none" stroke="#111111" stroke-width="22" stroke-linecap="round">
+    <path d="M156.6 33.4a100 100 0 1 1-57.2 0"/>
+  </g>
+  <g fill="#111111">
+    <rect x="116" y="98" width="24" height="46" rx="4"/>
+    <path d="M94 138h68l-34 50z"/>
+  </g>
+</svg>

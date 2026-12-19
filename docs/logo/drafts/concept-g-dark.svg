@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <!-- G 深色底变体：白块黑字，保证在深色界面里不糊成一团 -->
+  <rect x="32" y="32" width="192" height="192" rx="52" fill="#ffffff"/>
+  <g fill="#111111">
+    <rect x="116" y="62" width="24" height="72" rx="4"/>
+    <path d="M70 108 128 176 186 108 164 108 128 150 92 108Z" stroke="#111111" stroke-width="6" stroke-linejoin="round"/>
+  </g>
+</svg>

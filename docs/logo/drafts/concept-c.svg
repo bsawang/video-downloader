@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <!-- C 多源归一：左右两路（不同平台）汇进中间的箭头，一次落一个文件 -->
+  <g fill="none" stroke="#111111" stroke-width="22" stroke-linecap="round">
+    <path d="M44 54 126 110"/>
+    <path d="M212 54 130 110"/>
+  </g>
+  <g fill="#111111">
+    <rect x="112" y="46" width="32" height="92" rx="6"/>
+    <path d="M70 138h116l-58 84z" stroke="#111111" stroke-width="8" stroke-linejoin="round"/>
+  </g>
+</svg>

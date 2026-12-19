@@ -1,0 +1,273 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 1080" width="1240" height="1080"><rect width="1240" height="1080" fill="#ffffff"/><text x="48" y="64" font-family="Segoe UI, Microsoft YaHei, sans-serif" font-size="30" font-weight="700" fill="#111">短视频下载器 · logo 概念</text><text x="48" y="92" font-family="Segoe UI, Microsoft YaHei, sans-serif" font-size="16" fill="#666">四稿逐一看：大图 · 16/32/64px 真实尺寸 · 深色底反白</text><g><rect x="48" y="128" width="560" height="470" rx="16" fill="#fafafa" stroke="#e3e6ea"/><text x="72" y="172" font-family="Segoe UI, Microsoft YaHei, sans-serif" font-size="22" font-weight="700" fill="#111">A · 播放箭头</text><text x="72" y="198" font-family="Segoe UI, Microsoft YaHei, sans-serif" font-size="14" fill="#6b7280">扁三角头看是播放键、整体是下箭头</text><g transform="translate(72 224)"><g transform="scale(0.4375)">
+  
+  <g fill="#111111">
+    <rect x="112" y="44" width="32" height="84" rx="6"/>
+    <path d="M68 120h120l-60 88z" stroke="#111111" stroke-width="8" stroke-linejoin="round"/>
+  </g>
+</g></g><g transform="translate(238 258)"><g transform="scale(0.25)">
+  
+  <g fill="#111111">
+    <rect x="112" y="44" width="32" height="84" rx="6"/>
+    <path d="M68 120h120l-60 88z" stroke="#111111" stroke-width="8" stroke-linejoin="round"/>
+  </g>
+</g></g><g transform="translate(328 280)"><g transform="scale(0.125)">
+  
+  <g fill="#111111">
+    <rect x="112" y="44" width="32" height="84" rx="6"/>
+    <path d="M68 120h120l-60 88z" stroke="#111111" stroke-width="8" stroke-linejoin="round"/>
+  </g>
+</g></g><g transform="translate(384 288)"><g transform="scale(0.0625)">
+  
+  <g fill="#111111">
+    <rect x="112" y="44" width="32" height="84" rx="6"/>
+    <path d="M68 120h120l-60 88z" stroke="#111111" stroke-width="8" stroke-linejoin="round"/>
+  </g>
+</g></g><text x="238" y="352" font-family="Segoe UI, sans-serif" font-size="11" fill="#9ca3af">64</text><text x="328" y="352" font-family="Segoe UI, sans-serif" font-size="11" fill="#9ca3af">32</text><text x="384" y="352" font-family="Segoe UI, sans-serif" font-size="11" fill="#9ca3af">16</text><rect x="72" y="372" width="512" height="150" rx="12" fill="#15171c"/><g transform="translate(104 396)"><g transform="scale(0.375)">
+  
+  <g fill="#ffffff">
+    <rect x="112" y="44" width="32" height="84" rx="6"/>
+    <path d="M68 120h120l-60 88z" stroke="#ffffff" stroke-width="8" stroke-linejoin="round"/>
+  </g>
+</g></g><g transform="translate(248 428)"><g transform="scale(0.25)">
+  
+  <g fill="#ffffff">
+    <rect x="112" y="44" width="32" height="84" rx="6"/>
+    <path d="M68 120h120l-60 88z" stroke="#ffffff" stroke-width="8" stroke-linejoin="round"/>
+  </g>
+</g></g><g transform="translate(348 448)"><g transform="scale(0.125)">
+  
+  <g fill="#ffffff">
+    <rect x="112" y="44" width="32" height="84" rx="6"/>
+    <path d="M68 120h120l-60 88z" stroke="#ffffff" stroke-width="8" stroke-linejoin="round"/>
+  </g>
+</g></g><g transform="translate(404 456)"><g transform="scale(0.0625)">
+  
+  <g fill="#ffffff">
+    <rect x="112" y="44" width="32" height="84" rx="6"/>
+    <path d="M68 120h120l-60 88z" stroke="#ffffff" stroke-width="8" stroke-linejoin="round"/>
+  </g>
+</g></g><text x="248" y="510" font-family="Segoe UI, sans-serif" font-size="11" fill="#6b7280">深色底 64 / 32 / 16</text></g><g><rect x="640" y="128" width="560" height="470" rx="16" fill="#fafafa" stroke="#e3e6ea"/><text x="664" y="172" font-family="Segoe UI, Microsoft YaHei, sans-serif" font-size="22" font-weight="700" fill="#111">B · 进度环</text><text x="664" y="198" font-family="Segoe UI, Microsoft YaHei, sans-serif" font-size="14" fill="#6b7280">开口环=下载中，环里一支箭头（推荐）</text><g transform="translate(664 224)"><g transform="scale(0.4375)">
+  
+  <g fill="none" stroke="#111111" stroke-width="22" stroke-linecap="round">
+    <path d="M156.6 33.4a100 100 0 1 1-57.2 0"/>
+  </g>
+  <g fill="#111111">
+    <rect x="116" y="98" width="24" height="46" rx="4"/>
+    <path d="M94 138h68l-34 50z"/>
+  </g>
+</g></g><g transform="translate(830 258)"><g transform="scale(0.25)">
+  
+  <g fill="none" stroke="#111111" stroke-width="22" stroke-linecap="round">
+    <path d="M156.6 33.4a100 100 0 1 1-57.2 0"/>
+  </g>
+  <g fill="#111111">
+    <rect x="116" y="98" width="24" height="46" rx="4"/>
+    <path d="M94 138h68l-34 50z"/>
+  </g>
+</g></g><g transform="translate(920 280)"><g transform="scale(0.125)">
+  
+  <g fill="none" stroke="#111111" stroke-width="22" stroke-linecap="round">
+    <path d="M156.6 33.4a100 100 0 1 1-57.2 0"/>
+  </g>
+  <g fill="#111111">
+    <rect x="116" y="98" width="24" height="46" rx="4"/>
+    <path d="M94 138h68l-34 50z"/>
+  </g>
+</g></g><g transform="translate(976 288)"><g transform="scale(0.0625)">
+  
+  <g fill="none" stroke="#111111" stroke-width="22" stroke-linecap="round">
+    <path d="M156.6 33.4a100 100 0 1 1-57.2 0"/>
+  </g>
+  <g fill="#111111">
+    <rect x="116" y="98" width="24" height="46" rx="4"/>
+    <path d="M94 138h68l-34 50z"/>
+  </g>
+</g></g><text x="830" y="352" font-family="Segoe UI, sans-serif" font-size="11" fill="#9ca3af">64</text><text x="920" y="352" font-family="Segoe UI, sans-serif" font-size="11" fill="#9ca3af">32</text><text x="976" y="352" font-family="Segoe UI, sans-serif" font-size="11" fill="#9ca3af">16</text><rect x="664" y="372" width="512" height="150" rx="12" fill="#15171c"/><g transform="translate(696 396)"><g transform="scale(0.375)">
+  
+  <g fill="none" stroke="#ffffff" stroke-width="22" stroke-linecap="round">
+    <path d="M156.6 33.4a100 100 0 1 1-57.2 0"/>
+  </g>
+  <g fill="#ffffff">
+    <rect x="116" y="98" width="24" height="46" rx="4"/>
+    <path d="M94 138h68l-34 50z"/>
+  </g>
+</g></g><g transform="translate(840 428)"><g transform="scale(0.25)">
+  
+  <g fill="none" stroke="#ffffff" stroke-width="22" stroke-linecap="round">
+    <path d="M156.6 33.4a100 100 0 1 1-57.2 0"/>
+  </g>
+  <g fill="#ffffff">
+    <rect x="116" y="98" width="24" height="46" rx="4"/>
+    <path d="M94 138h68l-34 50z"/>
+  </g>
+</g></g><g transform="translate(940 448)"><g transform="scale(0.125)">
+  
+  <g fill="none" stroke="#ffffff" stroke-width="22" stroke-linecap="round">
+    <path d="M156.6 33.4a100 100 0 1 1-57.2 0"/>
+  </g>
+  <g fill="#ffffff">
+    <rect x="116" y="98" width="24" height="46" rx="4"/>
+    <path d="M94 138h68l-34 50z"/>
+  </g>
+</g></g><g transform="translate(996 456)"><g transform="scale(0.0625)">
+  
+  <g fill="none" stroke="#ffffff" stroke-width="22" stroke-linecap="round">
+    <path d="M156.6 33.4a100 100 0 1 1-57.2 0"/>
+  </g>
+  <g fill="#ffffff">
+    <rect x="116" y="98" width="24" height="46" rx="4"/>
+    <path d="M94 138h68l-34 50z"/>
+  </g>
+</g></g><text x="840" y="510" font-family="Segoe UI, sans-serif" font-size="11" fill="#6b7280">深色底 64 / 32 / 16</text></g><g><rect x="48" y="630" width="560" height="470" rx="16" fill="#fafafa" stroke="#e3e6ea"/><text x="72" y="674" font-family="Segoe UI, Microsoft YaHei, sans-serif" font-size="22" font-weight="700" fill="#111">C · 多源归一</text><text x="72" y="700" font-family="Segoe UI, Microsoft YaHei, sans-serif" font-size="14" fill="#6b7280">两路来源汇进同一支箭头</text><g transform="translate(72 726)"><g transform="scale(0.4375)">
+  
+  <g fill="none" stroke="#111111" stroke-width="22" stroke-linecap="round">
+    <path d="M44 54 126 110"/>
+    <path d="M212 54 130 110"/>
+  </g>
+  <g fill="#111111">
+    <rect x="112" y="46" width="32" height="92" rx="6"/>
+    <path d="M70 138h116l-58 84z" stroke="#111111" stroke-width="8" stroke-linejoin="round"/>
+  </g>
+</g></g><g transform="translate(238 760)"><g transform="scale(0.25)">
+  
+  <g fill="none" stroke="#111111" stroke-width="22" stroke-linecap="round">
+    <path d="M44 54 126 110"/>
+    <path d="M212 54 130 110"/>
+  </g>
+  <g fill="#111111">
+    <rect x="112" y="46" width="32" height="92" rx="6"/>
+    <path d="M70 138h116l-58 84z" stroke="#111111" stroke-width="8" stroke-linejoin="round"/>
+  </g>
+</g></g><g transform="translate(328 782)"><g transform="scale(0.125)">
+  
+  <g fill="none" stroke="#111111" stroke-width="22" stroke-linecap="round">
+    <path d="M44 54 126 110"/>
+    <path d="M212 54 130 110"/>
+  </g>
+  <g fill="#111111">
+    <rect x="112" y="46" width="32" height="92" rx="6"/>
+    <path d="M70 138h116l-58 84z" stroke="#111111" stroke-width="8" stroke-linejoin="round"/>
+  </g>
+</g></g><g transform="translate(384 790)"><g transform="scale(0.0625)">
+  
+  <g fill="none" stroke="#111111" stroke-width="22" stroke-linecap="round">
+    <path d="M44 54 126 110"/>
+    <path d="M212 54 130 110"/>
+  </g>
+  <g fill="#111111">
+    <rect x="112" y="46" width="32" height="92" rx="6"/>
+    <path d="M70 138h116l-58 84z" stroke="#111111" stroke-width="8" stroke-linejoin="round"/>
+  </g>
+</g></g><text x="238" y="854" font-family="Segoe UI, sans-serif" font-size="11" fill="#9ca3af">64</text><text x="328" y="854" font-family="Segoe UI, sans-serif" font-size="11" fill="#9ca3af">32</text><text x="384" y="854" font-family="Segoe UI, sans-serif" font-size="11" fill="#9ca3af">16</text><rect x="72" y="874" width="512" height="150" rx="12" fill="#15171c"/><g transform="translate(104 898)"><g transform="scale(0.375)">
+  
+  <g fill="none" stroke="#ffffff" stroke-width="22" stroke-linecap="round">
+    <path d="M44 54 126 110"/>
+    <path d="M212 54 130 110"/>
+  </g>
+  <g fill="#ffffff">
+    <rect x="112" y="46" width="32" height="92" rx="6"/>
+    <path d="M70 138h116l-58 84z" stroke="#ffffff" stroke-width="8" stroke-linejoin="round"/>
+  </g>
+</g></g><g transform="translate(248 930)"><g transform="scale(0.25)">
+  
+  <g fill="none" stroke="#ffffff" stroke-width="22" stroke-linecap="round">
+    <path d="M44 54 126 110"/>
+    <path d="M212 54 130 110"/>
+  </g>
+  <g fill="#ffffff">
+    <rect x="112" y="46" width="32" height="92" rx="6"/>
+    <path d="M70 138h116l-58 84z" stroke="#ffffff" stroke-width="8" stroke-linejoin="round"/>
+  </g>
+</g></g><g transform="translate(348 950)"><g transform="scale(0.125)">
+  
+  <g fill="none" stroke="#ffffff" stroke-width="22" stroke-linecap="round">
+    <path d="M44 54 126 110"/>
+    <path d="M212 54 130 110"/>
+  </g>
+  <g fill="#ffffff">
+    <rect x="112" y="46" width="32" height="92" rx="6"/>
+    <path d="M70 138h116l-58 84z" stroke="#ffffff" stroke-width="8" stroke-linejoin="round"/>
+  </g>
+</g></g><g transform="translate(404 958)"><g transform="scale(0.0625)">
+  
+  <g fill="none" stroke="#ffffff" stroke-width="22" stroke-linecap="round">
+    <path d="M44 54 126 110"/>
+    <path d="M212 54 130 110"/>
+  </g>
+  <g fill="#ffffff">
+    <rect x="112" y="46" width="32" height="92" rx="6"/>
+    <path d="M70 138h116l-58 84z" stroke="#ffffff" stroke-width="8" stroke-linejoin="round"/>
+  </g>
+</g></g><text x="248" y="1012" font-family="Segoe UI, sans-serif" font-size="11" fill="#6b7280">深色底 64 / 32 / 16</text></g><g><rect x="640" y="630" width="560" height="470" rx="16" fill="#fafafa" stroke="#e3e6ea"/><text x="664" y="674" font-family="Segoe UI, Microsoft YaHei, sans-serif" font-size="22" font-weight="700" fill="#111">D · 出框下载</text><text x="664" y="700" font-family="Segoe UI, Microsoft YaHei, sans-serif" font-size="14" fill="#6b7280">框顶开口，文件从里面被带出来</text><g transform="translate(664 726)"><g transform="scale(0.4375)">
+  
+  <g fill="none" stroke="#111111" stroke-width="22" stroke-linecap="round">
+    <path d="M110 38H74a36 36 0 0 0-36 36v108a36 36 0 0 0 36 36h108a36 36 0 0 0 36-36V74a36 36 0 0 0-36-36h-36"/>
+  </g>
+  <g fill="#111111">
+    <rect x="116" y="40" width="24" height="80" rx="4"/>
+    <path d="M92 112h72l-36 56z" stroke="#111111" stroke-width="8" stroke-linejoin="round"/>
+  </g>
+</g></g><g transform="translate(830 760)"><g transform="scale(0.25)">
+  
+  <g fill="none" stroke="#111111" stroke-width="22" stroke-linecap="round">
+    <path d="M110 38H74a36 36 0 0 0-36 36v108a36 36 0 0 0 36 36h108a36 36 0 0 0 36-36V74a36 36 0 0 0-36-36h-36"/>
+  </g>
+  <g fill="#111111">
+    <rect x="116" y="40" width="24" height="80" rx="4"/>
+    <path d="M92 112h72l-36 56z" stroke="#111111" stroke-width="8" stroke-linejoin="round"/>
+  </g>
+</g></g><g transform="translate(920 782)"><g transform="scale(0.125)">
+  
+  <g fill="none" stroke="#111111" stroke-width="22" stroke-linecap="round">
+    <path d="M110 38H74a36 36 0 0 0-36 36v108a36 36 0 0 0 36 36h108a36 36 0 0 0 36-36V74a36 36 0 0 0-36-36h-36"/>
+  </g>
+  <g fill="#111111">
+    <rect x="116" y="40" width="24" height="80" rx="4"/>
+    <path d="M92 112h72l-36 56z" stroke="#111111" stroke-width="8" stroke-linejoin="round"/>
+  </g>
+</g></g><g transform="translate(976 790)"><g transform="scale(0.0625)">
+  
+  <g fill="none" stroke="#111111" stroke-width="22" stroke-linecap="round">
+    <path d="M110 38H74a36 36 0 0 0-36 36v108a36 36 0 0 0 36 36h108a36 36 0 0 0 36-36V74a36 36 0 0 0-36-36h-36"/>
+  </g>
+  <g fill="#111111">
+    <rect x="116" y="40" width="24" height="80" rx="4"/>
+    <path d="M92 112h72l-36 56z" stroke="#111111" stroke-width="8" stroke-linejoin="round"/>
+  </g>
+</g></g><text x="830" y="854" font-family="Segoe UI, sans-serif" font-size="11" fill="#9ca3af">64</text><text x="920" y="854" font-family="Segoe UI, sans-serif" font-size="11" fill="#9ca3af">32</text><text x="976" y="854" font-family="Segoe UI, sans-serif" font-size="11" fill="#9ca3af">16</text><rect x="664" y="874" width="512" height="150" rx="12" fill="#15171c"/><g transform="translate(696 898)"><g transform="scale(0.375)">
+  
+  <g fill="none" stroke="#ffffff" stroke-width="22" stroke-linecap="round">
+    <path d="M110 38H74a36 36 0 0 0-36 36v108a36 36 0 0 0 36 36h108a36 36 0 0 0 36-36V74a36 36 0 0 0-36-36h-36"/>
+  </g>
+  <g fill="#ffffff">
+    <rect x="116" y="40" width="24" height="80" rx="4"/>
+    <path d="M92 112h72l-36 56z" stroke="#ffffff" stroke-width="8" stroke-linejoin="round"/>
+  </g>
+</g></g><g transform="translate(840 930)"><g transform="scale(0.25)">
+  
+  <g fill="none" stroke="#ffffff" stroke-width="22" stroke-linecap="round">
+    <path d="M110 38H74a36 36 0 0 0-36 36v108a36 36 0 0 0 36 36h108a36 36 0 0 0 36-36V74a36 36 0 0 0-36-36h-36"/>
+  </g>
+  <g fill="#ffffff">
+    <rect x="116" y="40" width="24" height="80" rx="4"/>
+    <path d="M92 112h72l-36 56z" stroke="#ffffff" stroke-width="8" stroke-linejoin="round"/>
+  </g>
+</g></g><g transform="translate(940 950)"><g transform="scale(0.125)">
+  
+  <g fill="none" stroke="#ffffff" stroke-width="22" stroke-linecap="round">
+    <path d="M110 38H74a36 36 0 0 0-36 36v108a36 36 0 0 0 36 36h108a36 36 0 0 0 36-36V74a36 36 0 0 0-36-36h-36"/>
+  </g>
+  <g fill="#ffffff">
+    <rect x="116" y="40" width="24" height="80" rx="4"/>
+    <path d="M92 112h72l-36 56z" stroke="#ffffff" stroke-width="8" stroke-linejoin="round"/>
+  </g>
+</g></g><g transform="translate(996 958)"><g transform="scale(0.0625)">
+  
+  <g fill="none" stroke="#ffffff" stroke-width="22" stroke-linecap="round">
+    <path d="M110 38H74a36 36 0 0 0-36 36v108a36 36 0 0 0 36 36h108a36 36 0 0 0 36-36V74a36 36 0 0 0-36-36h-36"/>
+  </g>
+  <g fill="#ffffff">
+    <rect x="116" y="40" width="24" height="80" rx="4"/>
+    <path d="M92 112h72l-36 56z" stroke="#ffffff" stroke-width="8" stroke-linejoin="round"/>
+  </g>
+</g></g><text x="840" y="1012" font-family="Segoe UI, sans-serif" font-size="11" fill="#6b7280">深色底 64 / 32 / 16</text></g></svg>

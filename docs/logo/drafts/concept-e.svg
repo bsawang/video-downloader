@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <!-- E 箭杆插入 V 尖：竖杆与 V 顶点相接，头是 V、整体是箭头 -->
+  <g fill="none" stroke="#111111" stroke-width="26" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M52 96 128 188 204 96"/>
+  </g>
+  <rect x="115" y="40" width="26" height="150" rx="6" fill="#111111"/>
+</svg>

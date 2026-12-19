@@ -1,3 +1,5 @@
+import { openSettings } from "./panel.js";
+
 let activePop = null;
 let toastEl = null;
 let hoverStyle = null;
@@ -100,7 +102,7 @@ export function openPopover(anchorEl, item, onPick) {
   let left = rect.right - popW;
   if (left < 8) left = 8;
   let top = rect.bottom + 6;
-  if (top + 140 > window.innerHeight) top = rect.top - 6 - 140;
+  if (top + 175 > window.innerHeight) top = rect.top - 6 - 175;
   pop.style.left = left + "px";
   pop.style.top = top + "px";
 
@@ -126,6 +128,22 @@ export function openPopover(anchorEl, item, onPick) {
     });
     pop.appendChild(row);
   }
+
+  // 设置入口：档位菜单是用户最容易看到的地方，齿轮入口在页面上另有固定一份
+  const gear = document.createElement("button");
+  gear.textContent = "⚙ 下载设置…";
+  gear.setAttribute("data-dl-gear-row", "1");
+  gear.style.cssText =
+    "display:block;width:100%;text-align:left;background:none;color:#9ca3af;border:none;" +
+    "border-top:1px solid #374151;margin-top:4px;padding:7px 8px;border-radius:6px;cursor:pointer;font-size:12px;";
+  gear.addEventListener("mouseenter", () => (gear.style.background = "#374151"));
+  gear.addEventListener("mouseleave", () => (gear.style.background = "none"));
+  gear.addEventListener("click", (e) => {
+    e.stopPropagation();
+    closePopover();
+    openSettings();
+  });
+  pop.appendChild(gear);
 
   document.documentElement.appendChild(pop);
   activePop = pop;

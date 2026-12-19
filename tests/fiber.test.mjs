@@ -197,7 +197,10 @@ test("图文下载：全部走一组文件，单张按序号命名", async () =>
     ["御弟哥哥_18 夏日。#人造人18号 #龙珠Z_1.webp", "御弟哥哥_18 夏日。#人造人18号 #龙珠Z_2.webp"]
   );
   assert.equal(all.files[0].credentials, "omit");
+  // 下载目录按类别分派：图片计划必须自带 fileKind，否则会被当成视频写进视频目录
+  assert.equal(all.fileKind, "image");
   const one = douyinAdapter.resolveDownload(item, item.streams[2]);
   assert.equal(one.url, item.images[1]);
+  assert.equal(one.fileKind, "image");
   assert.match(one.filename, /_2\.webp$/);
 });

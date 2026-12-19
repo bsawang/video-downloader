@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <!-- I V 尖延伸：字母 V 的顶点向下拉出一小段尖，V 与箭尖合一 -->
+  <path d="M44 76 128 178 212 76 182 76 128 146 74 76Z" fill="#111111" stroke="#111111" stroke-width="8" stroke-linejoin="round"/>
+  <path d="M128 140 160 190 128 224 96 190Z" fill="#111111" stroke="#111111" stroke-width="8" stroke-linejoin="round"/>
+</svg>

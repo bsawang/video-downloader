@@ -3,6 +3,7 @@ import { installNetworkHooks, scanSSR, scanPerformance, scanDomSources, debug } 
 import { scan, pickAnchor } from "./mount.js";
 import { createButton, toast, ensureHoverStyle } from "./ui.js";
 import { createDownloader } from "./download.js";
+import { mountSettingsEntry } from "./panel.js";
 
 export function start(adapter) {
   const store = createStore();
@@ -25,6 +26,7 @@ export function start(adapter) {
 
   const nativeFetch = installNetworkHooks(adapter, store);
   const download = createDownloader({ nativeFetch, toast });
+  mountSettingsEntry();
 
   // 纯防抖会被页面连续重绘（弹层里播放器分几步插入、进度条持续更新）不断推迟，
   // 按钮要等重绘停下来才出现；改成节流：首次变更后固定间隔渲染一次，期间的变更排下一轮

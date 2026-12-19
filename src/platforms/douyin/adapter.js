@@ -50,6 +50,7 @@ function resolveDownload(item, stream) {
     if (stream.kind === "all") {
       return {
         series: true,
+        fileKind: "image",
         files: item.images.map((url, i) => ({
           url,
           credentials: "omit",
@@ -61,6 +62,7 @@ function resolveDownload(item, stream) {
     return {
       url: stream.url,
       credentials: "omit",
+      fileKind: "image",
       filename: base + "_" + (index + 1) + imageExt(stream.url),
     };
   }

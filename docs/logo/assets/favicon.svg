@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256"><title>短视频下载器</title><g transform="translate(-16.95 -22.56) scale(0.283)">
+  <!-- 单条闭合路径：外轮廓 + 顶部开口的内凹共同构成镂空箭头，没有叠加的白块 -->
+  
+  <path fill="#FF4700" fill-rule="evenodd" d="M295.09 532 78 156H469.75V333H352.1L512 610 671.9 333H554.25V156H946.35L729.26 532 512 908Z"/>
+</g></svg>

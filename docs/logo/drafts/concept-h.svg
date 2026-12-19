@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <!-- H V 里套箭头：V 是外轮廓，V 内负空间再挖一支小箭头，双层含义 -->
+  <path d="M40 76 128 208 216 76 176 76 128 150 80 76Z" fill="#111111" stroke="#111111" stroke-width="8" stroke-linejoin="round"/>
+  <g fill="#ffffff">
+    <rect x="119" y="96" width="18" height="40" rx="3"/>
+    <path d="M103 130h50l-25 38z"/>
+  </g>
+</svg>

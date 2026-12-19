@@ -1,0 +1,153 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1600" height="1498" viewBox="0 0 1600 1498"><defs><filter id="grey"><feColorMatrix type="saturate" values="0"/></filter></defs><rect width="1600" height="1498" fill="#f7f7f4"/><text x="60" y="78" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="40" font-weight="700" fill="#161616">短视频下载器 · logo 概念</text><text x="60" y="116" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="20" fill="#6b6b6b">Concepts for review — pick a direction (or tell me what you like in each).</text><rect x="60" y="150" width="474.667" height="630" rx="18" fill="#fff" stroke="#e4e4e0" stroke-width="1"/><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" x="90" y="190" width="414.667" height="300" preserveAspectRatio="xMidYMid meet">
+  <!-- A 播放箭头：扁三角形头一看就是播放键，整体仍是下箭头 —— 视频被「取下来」 -->
+  <g fill="#111111">
+    <rect x="112" y="44" width="32" height="84" rx="6"/>
+    <path d="M68 120h120l-60 88z" stroke="#111111" stroke-width="8" stroke-linejoin="round"/>
+  </g>
+</svg>
+</g><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" x="90" y="516" width="64" height="64" preserveAspectRatio="xMidYMid meet">
+  <!-- A 播放箭头：扁三角形头一看就是播放键，整体仍是下箭头 —— 视频被「取下来」 -->
+  <g fill="#111111">
+    <rect x="112" y="44" width="32" height="84" rx="6"/>
+    <path d="M68 120h120l-60 88z" stroke="#111111" stroke-width="8" stroke-linejoin="round"/>
+  </g>
+</svg>
+</g><text x="122" y="600" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#8a8a8a" text-anchor="middle">64px</text><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" x="180" y="548" width="32" height="32" preserveAspectRatio="xMidYMid meet">
+  <!-- A 播放箭头：扁三角形头一看就是播放键，整体仍是下箭头 —— 视频被「取下来」 -->
+  <g fill="#111111">
+    <rect x="112" y="44" width="32" height="84" rx="6"/>
+    <path d="M68 120h120l-60 88z" stroke="#111111" stroke-width="8" stroke-linejoin="round"/>
+  </g>
+</svg>
+</g><text x="196" y="600" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#8a8a8a" text-anchor="middle">32px</text><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" x="238" y="564" width="16" height="16" preserveAspectRatio="xMidYMid meet">
+  <!-- A 播放箭头：扁三角形头一看就是播放键，整体仍是下箭头 —— 视频被「取下来」 -->
+  <g fill="#111111">
+    <rect x="112" y="44" width="32" height="84" rx="6"/>
+    <path d="M68 120h120l-60 88z" stroke="#111111" stroke-width="8" stroke-linejoin="round"/>
+  </g>
+</svg>
+</g><text x="246" y="600" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#8a8a8a" text-anchor="middle">16px</text><text x="90.0" y="636" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="26" font-weight="700" fill="#161616">A · 播放箭头</text><text x="90.0" y="670" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="19" fill="#555">扁三角头看是播放键、整体是下箭头</text><rect x="562.667" y="150" width="474.667" height="630" rx="18" fill="#fff" stroke="#161616" stroke-width="2"/><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" x="592.667" y="190" width="414.667" height="300" preserveAspectRatio="xMidYMid meet">
+  <!-- B 进度环：开口环 = 下载中，环内一支箭头；与现有按钮（圆 + 单箭头）同一套语言 -->
+  <g fill="none" stroke="#111111" stroke-width="22" stroke-linecap="round">
+    <path d="M156.6 33.4a100 100 0 1 1-57.2 0"/>
+  </g>
+  <g fill="#111111">
+    <rect x="116" y="98" width="24" height="46" rx="4"/>
+    <path d="M94 138h68l-34 50z"/>
+  </g>
+</svg>
+</g><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" x="592.667" y="516" width="64" height="64" preserveAspectRatio="xMidYMid meet">
+  <!-- B 进度环：开口环 = 下载中，环内一支箭头；与现有按钮（圆 + 单箭头）同一套语言 -->
+  <g fill="none" stroke="#111111" stroke-width="22" stroke-linecap="round">
+    <path d="M156.6 33.4a100 100 0 1 1-57.2 0"/>
+  </g>
+  <g fill="#111111">
+    <rect x="116" y="98" width="24" height="46" rx="4"/>
+    <path d="M94 138h68l-34 50z"/>
+  </g>
+</svg>
+</g><text x="624.667" y="600" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#8a8a8a" text-anchor="middle">64px</text><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" x="682.667" y="548" width="32" height="32" preserveAspectRatio="xMidYMid meet">
+  <!-- B 进度环：开口环 = 下载中，环内一支箭头；与现有按钮（圆 + 单箭头）同一套语言 -->
+  <g fill="none" stroke="#111111" stroke-width="22" stroke-linecap="round">
+    <path d="M156.6 33.4a100 100 0 1 1-57.2 0"/>
+  </g>
+  <g fill="#111111">
+    <rect x="116" y="98" width="24" height="46" rx="4"/>
+    <path d="M94 138h68l-34 50z"/>
+  </g>
+</svg>
+</g><text x="698.667" y="600" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#8a8a8a" text-anchor="middle">32px</text><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" x="740.667" y="564" width="16" height="16" preserveAspectRatio="xMidYMid meet">
+  <!-- B 进度环：开口环 = 下载中，环内一支箭头；与现有按钮（圆 + 单箭头）同一套语言 -->
+  <g fill="none" stroke="#111111" stroke-width="22" stroke-linecap="round">
+    <path d="M156.6 33.4a100 100 0 1 1-57.2 0"/>
+  </g>
+  <g fill="#111111">
+    <rect x="116" y="98" width="24" height="46" rx="4"/>
+    <path d="M94 138h68l-34 50z"/>
+  </g>
+</svg>
+</g><text x="748.667" y="600" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#8a8a8a" text-anchor="middle">16px</text><text x="592.6666666666667" y="636" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="26" font-weight="700" fill="#161616">B · 进度环</text><text x="592.6666666666667" y="664" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="15" font-weight="700" fill="#161616" letter-spacing="1.5">RECOMMENDED</text><text x="592.6666666666667" y="698" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="19" fill="#555">开口环=下载中，环里一支箭头</text><rect x="1065.33" y="150" width="474.667" height="630" rx="18" fill="#fff" stroke="#e4e4e0" stroke-width="1"/><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" x="1095.33" y="190" width="414.667" height="300" preserveAspectRatio="xMidYMid meet">
+  <!-- C 多源归一：左右两路（不同平台）汇进中间的箭头，一次落一个文件 -->
+  <g fill="none" stroke="#111111" stroke-width="22" stroke-linecap="round">
+    <path d="M44 54 126 110"/>
+    <path d="M212 54 130 110"/>
+  </g>
+  <g fill="#111111">
+    <rect x="112" y="46" width="32" height="92" rx="6"/>
+    <path d="M70 138h116l-58 84z" stroke="#111111" stroke-width="8" stroke-linejoin="round"/>
+  </g>
+</svg>
+</g><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" x="1095.33" y="516" width="64" height="64" preserveAspectRatio="xMidYMid meet">
+  <!-- C 多源归一：左右两路（不同平台）汇进中间的箭头，一次落一个文件 -->
+  <g fill="none" stroke="#111111" stroke-width="22" stroke-linecap="round">
+    <path d="M44 54 126 110"/>
+    <path d="M212 54 130 110"/>
+  </g>
+  <g fill="#111111">
+    <rect x="112" y="46" width="32" height="92" rx="6"/>
+    <path d="M70 138h116l-58 84z" stroke="#111111" stroke-width="8" stroke-linejoin="round"/>
+  </g>
+</svg>
+</g><text x="1127.33" y="600" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#8a8a8a" text-anchor="middle">64px</text><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" x="1185.33" y="548" width="32" height="32" preserveAspectRatio="xMidYMid meet">
+  <!-- C 多源归一：左右两路（不同平台）汇进中间的箭头，一次落一个文件 -->
+  <g fill="none" stroke="#111111" stroke-width="22" stroke-linecap="round">
+    <path d="M44 54 126 110"/>
+    <path d="M212 54 130 110"/>
+  </g>
+  <g fill="#111111">
+    <rect x="112" y="46" width="32" height="92" rx="6"/>
+    <path d="M70 138h116l-58 84z" stroke="#111111" stroke-width="8" stroke-linejoin="round"/>
+  </g>
+</svg>
+</g><text x="1201.33" y="600" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#8a8a8a" text-anchor="middle">32px</text><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" x="1243.33" y="564" width="16" height="16" preserveAspectRatio="xMidYMid meet">
+  <!-- C 多源归一：左右两路（不同平台）汇进中间的箭头，一次落一个文件 -->
+  <g fill="none" stroke="#111111" stroke-width="22" stroke-linecap="round">
+    <path d="M44 54 126 110"/>
+    <path d="M212 54 130 110"/>
+  </g>
+  <g fill="#111111">
+    <rect x="112" y="46" width="32" height="92" rx="6"/>
+    <path d="M70 138h116l-58 84z" stroke="#111111" stroke-width="8" stroke-linejoin="round"/>
+  </g>
+</svg>
+</g><text x="1251.33" y="600" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#8a8a8a" text-anchor="middle">16px</text><text x="1095.3333333333335" y="636" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="26" font-weight="700" fill="#161616">C · 多源归一</text><text x="1095.3333333333335" y="670" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="19" fill="#555">两个来源汇进同一支箭头</text><rect x="60" y="808" width="474.667" height="630" rx="18" fill="#fff" stroke="#e4e4e0" stroke-width="1"/><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" x="90" y="848" width="414.667" height="300" preserveAspectRatio="xMidYMid meet">
+  <!-- D 出框：框顶开一道口，箭头从口里把文件带出来 —— 「从页面里取出内容」 -->
+  <g fill="none" stroke="#111111" stroke-width="22" stroke-linecap="round">
+    <path d="M110 38H74a36 36 0 0 0-36 36v108a36 36 0 0 0 36 36h108a36 36 0 0 0 36-36V74a36 36 0 0 0-36-36h-36"/>
+  </g>
+  <g fill="#111111">
+    <rect x="116" y="40" width="24" height="80" rx="4"/>
+    <path d="M92 112h72l-36 56z" stroke="#111111" stroke-width="8" stroke-linejoin="round"/>
+  </g>
+</svg>
+</g><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" x="90" y="1174" width="64" height="64" preserveAspectRatio="xMidYMid meet">
+  <!-- D 出框：框顶开一道口，箭头从口里把文件带出来 —— 「从页面里取出内容」 -->
+  <g fill="none" stroke="#111111" stroke-width="22" stroke-linecap="round">
+    <path d="M110 38H74a36 36 0 0 0-36 36v108a36 36 0 0 0 36 36h108a36 36 0 0 0 36-36V74a36 36 0 0 0-36-36h-36"/>
+  </g>
+  <g fill="#111111">
+    <rect x="116" y="40" width="24" height="80" rx="4"/>
+    <path d="M92 112h72l-36 56z" stroke="#111111" stroke-width="8" stroke-linejoin="round"/>
+  </g>
+</svg>
+</g><text x="122" y="1258" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#8a8a8a" text-anchor="middle">64px</text><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" x="180" y="1206" width="32" height="32" preserveAspectRatio="xMidYMid meet">
+  <!-- D 出框：框顶开一道口，箭头从口里把文件带出来 —— 「从页面里取出内容」 -->
+  <g fill="none" stroke="#111111" stroke-width="22" stroke-linecap="round">
+    <path d="M110 38H74a36 36 0 0 0-36 36v108a36 36 0 0 0 36 36h108a36 36 0 0 0 36-36V74a36 36 0 0 0-36-36h-36"/>
+  </g>
+  <g fill="#111111">
+    <rect x="116" y="40" width="24" height="80" rx="4"/>
+    <path d="M92 112h72l-36 56z" stroke="#111111" stroke-width="8" stroke-linejoin="round"/>
+  </g>
+</svg>
+</g><text x="196" y="1258" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#8a8a8a" text-anchor="middle">32px</text><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" x="238" y="1222" width="16" height="16" preserveAspectRatio="xMidYMid meet">
+  <!-- D 出框：框顶开一道口，箭头从口里把文件带出来 —— 「从页面里取出内容」 -->
+  <g fill="none" stroke="#111111" stroke-width="22" stroke-linecap="round">
+    <path d="M110 38H74a36 36 0 0 0-36 36v108a36 36 0 0 0 36 36h108a36 36 0 0 0 36-36V74a36 36 0 0 0-36-36h-36"/>
+  </g>
+  <g fill="#111111">
+    <rect x="116" y="40" width="24" height="80" rx="4"/>
+    <path d="M92 112h72l-36 56z" stroke="#111111" stroke-width="8" stroke-linejoin="round"/>
+  </g>
+</svg>
+</g><text x="246" y="1258" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#8a8a8a" text-anchor="middle">16px</text><text x="90.0" y="1294" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="26" font-weight="700" fill="#161616">D · 出框下载</text><text x="90.0" y="1328" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="19" fill="#555">框顶开口，文件从里面被带出来</text></svg>

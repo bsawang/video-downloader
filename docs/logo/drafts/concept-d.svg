@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <!-- D 出框：框顶开一道口，箭头从口里把文件带出来 —— 「从页面里取出内容」 -->
+  <g fill="none" stroke="#111111" stroke-width="22" stroke-linecap="round">
+    <path d="M110 38H74a36 36 0 0 0-36 36v108a36 36 0 0 0 36 36h108a36 36 0 0 0 36-36V74a36 36 0 0 0-36-36h-36"/>
+  </g>
+  <g fill="#111111">
+    <rect x="116" y="40" width="24" height="80" rx="4"/>
+    <path d="M92 112h72l-36 56z" stroke="#111111" stroke-width="8" stroke-linejoin="round"/>
+  </g>
+</svg>

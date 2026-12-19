@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1024 1024">
+  <defs>
+    <style>
+      .cls-1{fill:#ffffff}
+      .cls-2{fill:#ff4700}
+    </style>
+  </defs>
+  <title>Artboard 1</title>
+  <g id="Layer_1" data-name="Layer 1">
+    <g id="Layer_2" data-name="Layer 2" data-vc-layer="sublayer">
+      <rect x="469.749" y="120" width="84.502" height="229" class="cls-1"/>
+      <polygon points="295.086,532.005 78,156 469.922,156 469.922,333.005 359.506,333.005 435.84,471.468 512.173,609.932 588.506,471.468 664.839,333.005 554.424,333.005 554.424,156 946.346,156 729.259,532.005 512.173,908.01" class="cls-2"/>
+    </g>
+  </g>
+</svg>
