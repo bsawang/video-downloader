@@ -34,6 +34,20 @@
 | M10.3 | ✅ | 批次 8 |
 | M10.4 | ✅ | 批次 8 |
 
+## v0.16.2 ✅ {图标改标准标志：圆形黑底斜向微渐变 + 橙标}
+- 反馈（用户）：「配色有问题」——旧稿是橙底白 V；新规范：标准标志用**斜向微渐变黑底 + 橙标**、**圆形背景**、描边尽量浅；Apple 场合可用圆角矩形备选
+- 实现：
+  - 新增 `docs/logo/make_assets.py`：`icon_svg(size, shape, stroke, ratio, flat)` 统一出图；圆形 / 圆角矩形（圆角 = 边长 × 22.37%）/ 满幅三种外形；底色 135° 渐变 `#2E323C → #0E1014`；V 占画布宽 60%；描边 `rgba(255,255,255,.08)`、宽 1/128 画布；`flat` 用于 16px → 纯 `#101216`、无描边
+  - 重出资产：`vdl-app-icon.svg` + 16/32/64/128/256/512、`vdl-square.*`（圆角矩形）、`vdl-favicon.*`、`favicon.svg`、`favicon.ico`（16/24/32/48/64，手写 ICO 容器逐帧嵌入各自 PNG，不靠统一缩放）、`icon-192` / `icon-512`、`maskable-512`（满幅底，V 缩到 0.48 安全区）、`apple-touch-icon` 180、`icon.png` 128
+  - `apple-touch-icon` 导**满幅**不预裁：iOS 自己套圆角，预裁会在四角留透明；圆角矩形外观由系统给，`vdl-square` 负责需要显式圆角的场合
+  - `src/kernel/panel.js` 右下角入口：`background:linear-gradient(135deg,#2E323C,#0E1014)`，描边 `.35 → .08`，V 图标 22 → 20px
+  - `make_brand.py` 重画 `brand-spec.png` / `readme-header.png`（新增「不得用橙色做整块底」「两种外形不混用」）；`site.webmanifest` / `head-snippet.html` 的 theme-color 改 `#101216`
+  - 预览：`docs/logo/preview-icon.png`（A 标准 / B 轻 / C 极轻三档渐变 + 描边 0/.06/.14 对比 + 圆角矩形 + 实场景）
+- 测试：`npm test` → 151 passed / 0 fail
+- 构建：`dist/douyin.user.js` **130 870 B**，`@version 0.16.2`；sha256 `9161e19a…0784`
+- 发版：release v0.16.2 挂 `douyin.user.js`（130 870 B）+ `icon.png`（5 540 B）；固定别名 → `200`、130 870 B、`@version 0.16.2`、sha256 与本地全等；`latest/download/icon.png` → `200`、5 540 B，sha256 与 `assets/icon.png` 全等
+- 注意（本机网络）：首次拉别名只拿到 19 194 B（截断）却仍返回 `200`，重下才完整——校验大小与 sha256 不能只看状态码
+
 ## v0.16.1 ✅ {修复 TM 列表图标：`@icon` 改用 Releases 固定别名}
 - 反馈（用户）：「tm 列表没出现图标」
 - 根因：v0.16.0 的 `@icon` 指向 `cdn.jsdelivr.net`，本机与常见国内网络实测不可达（`jsdelivr=000`、`raw.githubusercontent.com=000`；`github.com` 直连 `200`）→ TM 拉不到图标就退回占位图
