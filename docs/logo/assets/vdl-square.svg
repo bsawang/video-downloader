@@ -1,5 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256"><title>短视频下载器</title><g transform="translate(0.98 -3.94) scale(0.248)">
-  <!-- 单条闭合路径：外轮廓 + 顶部开口的内凹共同构成镂空箭头，没有叠加的白块 -->
-  
-  <path fill="#FF4700" fill-rule="evenodd" d="M295.09 532 78 156H469.75V333H352.1L512 610 671.9 333H554.25V156H946.35L729.26 532 512 908Z"/>
-</g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512"><title>短视频下载器</title><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2E323C"/><stop offset="1" stop-color="#0E1014"/></linearGradient></defs><rect width="512" height="512" rx="114.53" fill="url(#g)" stroke="rgba(255,255,255,0.08)" stroke-width="4.000"/><g transform="translate(74.794 67.716) scale(0.353917)"><path fill="#FF4700" fill-rule="evenodd" d="M295.09 532 78 156H469.75V333H352.1L512 610 671.9 333H554.25V156H946.35L729.26 532 512 908Z"/></g></svg>

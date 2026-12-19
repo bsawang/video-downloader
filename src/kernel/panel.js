@@ -140,10 +140,10 @@ const LOGO_PATH =
   "M295.09 532 78 156H469.75V333H352.1L512 610 671.9 333H554.25V156H946.35L729.26 532 512 908Z";
 
 const GEAR_SVG =
-  '<svg width="22" height="22" viewBox="0 0 1024 1024" aria-hidden="true" focusable="false">' +
+  '<svg width="20" height="20" viewBox="0 0 1024 1024" aria-hidden="true" focusable="false">' +
   `<path fill="#FF4700" fill-rule="evenodd" d="${LOGO_PATH}"/></svg>`;
 
-// 页内固定入口：贴右下角，黑底 + 橙色 V（深色页面靠 1px 浅描边分离）
+// 页内固定入口：贴右下角，圆形黑底斜向微渐变 + 橙色 V（描边只做深底分离，尽量浅）
 export function mountSettingsEntry() {
   if (document.querySelector("[data-dl-gear]")) return;
   const btn = document.createElement("button");
@@ -152,8 +152,9 @@ export function mountSettingsEntry() {
   btn.innerHTML = GEAR_SVG;
   btn.style.cssText =
     "position:fixed;right:16px;bottom:16px;z-index:99998;width:32px;height:32px;padding:0;line-height:0;" +
-    "display:grid;place-items:center;border-radius:50%;background:#15171C;" +
-    "border:1px solid rgba(255,255,255,.35);cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.45);" +
+    "display:grid;place-items:center;border-radius:50%;" +
+    "background:linear-gradient(135deg,#2E323C 0%,#0E1014 100%);" +
+    "border:1px solid rgba(255,255,255,.08);cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.45);" +
     "opacity:.92;transition:opacity .15s;";
   btn.addEventListener("mouseenter", () => (btn.style.opacity = "1"));
   btn.addEventListener("mouseleave", () => (btn.style.opacity = ".92"));
