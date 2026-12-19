@@ -34,6 +34,29 @@
 | M10.3 | ✅ | 批次 8 |
 | M10.4 | ✅ | 批次 8 |
 
+## v0.16.1 ✅ {修复 TM 列表图标：`@icon` 改用 Releases 固定别名}
+- 反馈（用户）：「tm 列表没出现图标」
+- 根因：v0.16.0 的 `@icon` 指向 `cdn.jsdelivr.net`，本机与常见国内网络实测不可达（`jsdelivr=000`、`raw.githubusercontent.com=000`；`github.com` 直连 `200`）→ TM 拉不到图标就退回占位图
+- 实现（`tools/build.mjs`）：`ICON_URL` 改为 `https://github.com/bsawang/video-downloader/releases/latest/download/icon.png`，release 里同时挂 `icon.png` 资产（由 `vdl-app-icon-64.png` 复制）
+- 测试：`npm test` → 151 passed / 0 fail
+- 构建：`dist/douyin.user.js` **130 799 B**，`@version 0.16.1`；sha256 `b0bb5279…d6d0b19`
+- 发版：release v0.16.1 挂 `douyin.user.js` + `icon.png`；固定别名拉回 `200`、130 799 B、`@version 0.16.1`、sha256 与本地全等；`latest/download/icon.png` → `200`、1 561 B
+- 约束（后续每次发版都要守）：**release 必须附带同名 `icon.png` 资产**，否则 `@icon` 断链；TM 对图标有缓存，改完需删脚本重装才会刷新
+
+## v0.16.0 ✅ {图片/视频下载目录设置 + 品牌 logo 与橙黑配色}
+- 需求：插件级「下载目录」全局设置（图片、视频两个目录，全部下载生效）；入口两个都做（档位菜单底部 + 页面右下角固定图标）；同时落地用户自绘 logo 与橙黑两色规范
+- 方案（浏览器硬限制）：用户脚本不能静默指定下载目录（`chrome.downloads` 为扩展专属），唯一可行是 File System Access API —— `showDirectoryPicker({mode:"readwrite",id:"dl-<kind>"})` 拿句柄存 IndexedDB，`queryPermission/requestPermission` 只在用户手势内调用；Firefox 不支持，Chrome 新会话可能需再次确认权限
+- 改动：
+  - 新增 `kernel/settings.js`（`dirApiSupported/dirLabel/dirNames/hasDir/pickDir/clearDir/grantDir/openDirWrite/saveDirBlob`；IndexedDB 库 `dl-settings` store `dirs`；同名文件自建 `uniqueName` 加 `-1/-2`，因直写文件系统会覆盖而非像浏览器下载自动加 `(1)`）
+  - 新增 `kernel/panel.js`（Shadow DOM 设置面板 `data-dl-settings`，两行 `data-row="image|video"`，选取/清除/状态提示；右下角入口 `position:fixed right:16 bottom:16 32×32`，黑底 `#15171C` + 橙 V `#FF4700`）
+  - `kernel/download.js`：`saveBlob` 优先写目录、失败回落 `<a download>`；`runSingle/runMerged/runHls/runSeries` 统一取 `dirWritable(kind)`；`download()` 在手势内 `grantDir`，目录生效时不再弹 `showSaveFilePicker`
+  - `kernel/ui.js`：档位菜单底部加「⚙ 下载设置…」行；`kernel/core.js` 挂载右下角入口
+  - `platforms/douyin/adapter.js`：图文计划标 `fileKind:"image"`
+  - 品牌：`docs/logo/master/logo.svg`（单路径真镂空 `fill-rule="evenodd"`）+ `docs/logo/assets/`（favicon/TM 图标/多尺寸 PNG/`readme-header.png`/`brand-spec.png`）；主色 `#FF4700`、墨黑 `#15171C`
+- 测试：`npm test` → 151 passed / 0 fail（新增 `tests/settings.test.mjs` 4 例；`fiber` 补 `fileKind` 断言、`rules` 同步 `pos`）
+- 构建：`dist/douyin.user.js` **130 816 B**，`@version 0.16.0`
+- 发版：release v0.16.0 已建；固定别名 → `200`、130 816 B、`@version 0.16.0`，sha256 `0728dcca…0af2c21` 与本地全等（该版 `@icon` 指向 jsDelivr，已被 v0.16.1 取代）
+
 ## v0.15.3 ✅ {详情下载按钮左移，让开右下角「…」}
 - 反馈（用户，附截图）：大按钮挡住右下角「…」
 - 实测（CDP，详情弹层 1920×863）：右侧图标列（分享/听抖音/更多…）占 `x 1857~1902`；按钮 `right:16` 占 `1835~1904`，正好压在「…」上（该图标 `1861~1897 / y 764~800`）
