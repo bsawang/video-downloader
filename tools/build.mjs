@@ -14,8 +14,9 @@ const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 // 脚本头的 URL 不用改。dist/ 不入库，必须发到 Releases 才能被 TM 拉取。
 const UPDATE_URL = "https://github.com/bsawang/video-downloader/releases/latest/download/douyin.user.js";
 
-// TM 脚本列表的图标只能从 URL 取（本地文件无效），走 jsDelivr 直连仓库内的 PNG
-const ICON_URL = "https://cdn.jsdelivr.net/gh/bsawang/video-downloader@main/docs/logo/assets/vdl-app-icon-64.png";
+// TM 脚本列表的图标只能从 URL 取（本地文件无效）。cdn.jsdelivr / raw.githubusercontent
+// 在国内网络常不可达，统一挂到 Releases 固定别名上，和脚本本体走同一台机器。
+const ICON_URL = "https://github.com/bsawang/video-downloader/releases/latest/download/icon.png";
 
 // 顺序即依赖序：被依赖者在前。
 const ORDER = [
