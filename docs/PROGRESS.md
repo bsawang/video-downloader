@@ -34,6 +34,20 @@
 | M10.3 | ✅ | 批次 8 |
 | M10.4 | ✅ | 批次 8 |
 
+## v0.16.3 ✅ {修复图文下载落不进图片目录：文件名含换行}
+- 反馈（用户）：Chrome 升级后「首次点击弹了目录授权、同意了，但仍存到默认位置」；随后补充「视频没问题，图片不对」
+- 根因（真页 CDP 实录，Chrome 159）：图文长文案标题里带 `\n`，`FileSystemDirectoryHandle.getFileHandle` 抛
+  `TypeError: Name is not allowed`；旧 `sanitizeName` 只清 `\ / : * ? " < > |`，没清控制字符 → 写盘失败 → 静默回落 `<a download>`
+  - 定向验证（同一图片目录句柄）：`a\nb.webp` → `Name is not allowed`；`a👇b.webp` / 200 字长名 / 普通名 → 成功
+  - 视频标题通常无换行，所以「视频正常、图片异常」
+- 修复：
+  - `kernel/extract.js`：`sanitizeName` 增加 `\u0000-\u001f\u007f` 清理 + 结尾点/空格裁剪（`<a download>` 与目录写盘同名同源）
+  - `kernel/settings.js`：写盘前再兜一层 `fsSafeName`（保留扩展名、按 UTF-8 字节裁到 180）；`uniqueName` 仅把 `NotFoundError` 当「名字可用」，其它错误照抛；`grantDir` 改为返回授权句柄（不再只是 boolean），写盘直接用该句柄，避免二次 `queryPermission` 状态回退；`openDirWrite` 对「句柄失效 / 未授权」抛带原因的错误
+  - `kernel/download.js`：`saveBlob(blob, name, { kind, handle })`、`runSeries(plan, ctx)` 统一走同一句柄；任何一次回落都 toast 出原因并 `console.warn`，不再静默
+- 测试：`npm test` → 152 passed / 0 fail（新增 `sanitizeName` 换行/控制字符/结尾点空格用例）
+- 构建：`dist/douyin.user.js` **133 265 B**，`@version 0.16.3`；sha256 `25dbc7dc…f9cc60`
+- 发版：release v0.16.3 挂 `douyin.user.js`（133 265 B）+ `icon.png`（5 540 B）；固定别名 → `200`、133 265 B、`@version 0.16.3`、sha256 与本地全等；本机拉 icon 时 `curl` 连续 `000`/超时（网络抖动），改用 `gh release view --json assets` 核对资产大小
+
 ## v0.16.2 ✅ {图标改标准标志：圆形黑底斜向微渐变 + 橙标}
 - 反馈（用户）：「配色有问题」——旧稿是橙底白 V；新规范：标准标志用**斜向微渐变黑底 + 橙标**、**圆形背景**、描边尽量浅；Apple 场合可用圆角矩形备选
 - 实现：
