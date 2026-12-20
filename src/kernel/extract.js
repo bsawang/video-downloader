@@ -53,8 +53,12 @@ export function sortStreams(streams) {
   return [...(streams || [])].sort((a, b) => qualityRank(b.label) - qualityRank(a.label));
 }
 
+// 标题里的换行/控制字符会让 File System Access 的 getFileHandle 直接抛 "Name is not allowed"
 export function sanitizeName(name) {
-  return String(name).replace(/[\\/:*?"<>|]/g, "_").trim();
+  return String(name)
+    .replace(/[\u0000-\u001f\u007f\\/:*?"<>|]/g, "_")
+    .replace(/[. ]+$/, "")
+    .trim();
 }
 
 export function collect(text, source, adapter) {

@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { collect, parseLooseJSON, normalizeQuality, sortStreams } from "../src/kernel/extract.js";
+import { collect, parseLooseJSON, normalizeQuality, sortStreams, sanitizeName } from "../src/kernel/extract.js";
 import { douyinAdapter } from "../src/platforms/douyin/adapter.js";
 import { sources } from "../src/platforms/douyin/rules.js";
 import { legacyExtract, legacySimplify } from "./fixtures/legacy.mjs";
@@ -56,4 +56,11 @@ test("sortStreams 按清晰度降序", () => {
     { label: "720p", url: "b" },
   ]);
   assert.deepEqual(sorted.map((s) => s.label), ["1080p", "720p", "540p"]);
+});
+
+// 图文标题常带换行，文件系统会以 "Name is not allowed" 拒绝写入
+test("sanitizeName 去掉换行/控制字符与结尾的点、空格", () => {
+  assert.equal(sanitizeName("a\nb\tc.webp"), "a_b_c.webp");
+  assert.equal(sanitizeName("标题。 "), "标题。");
+  assert.equal(sanitizeName("a/b:c*d?e.webp"), "a_b_c_d_e.webp");
 });

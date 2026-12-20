@@ -89,12 +89,16 @@ export function createDownloader({ nativeFetch, toast, opfs }) {
   }
 
   // 配了下载目录就直接写进目录；没配（或权限被拒）退回 <a download> 的默认下载目录
-  async function saveBlob(blob, filename, kind) {
-    if (kind && hasDir(kind)) {
+  // dir = { kind, handle }：handle 是点击时刚授权过的那个，直接用，避免再读一次时状态又回 prompt
+  async function saveBlob(blob, filename, dir) {
+    if (dir && dir.kind && hasDir(dir.kind)) {
       try {
-        if (await saveDirBlob(kind, filename, blob)) return;
+        if (await saveDirBlob(dir.kind, filename, blob, dir.handle)) return;
+        toast("✗ 目录未就绪，本次存到浏览器默认下载目录");
       } catch (e) {
-        toast("✗ 写入目录失败，改落默认下载目录：" + (e && e.message ? e.message : e));
+        const why = e && e.message ? e.message : e;
+        toast("✗ 写入目录失败，改落默认下载目录：" + why);
+        console.warn("[dl] 目录写入失败，已回落默认下载目录：", filename, e);
       }
     }
     const url = URL.createObjectURL(blob);
@@ -108,19 +112,20 @@ export function createDownloader({ nativeFetch, toast, opfs }) {
   }
 
   // 目录写入器：大文件不必整份驻留内存，直接流进目标目录里的文件
-  async function dirWritable(kind, name) {
+  async function dirWritable(kind, name, handle) {
     if (!kind || !name) return null;
     try {
-      return await openDirWrite(kind, name);
+      return await openDirWrite(kind, name, handle);
     } catch (e) {
       toast("✗ 打开目录文件失败，改落默认下载目录：" + (e && e.message ? e.message : e));
+      console.warn("[dl] 打开目录文件失败：", name, e);
       return null;
     }
   }
 
   async function runSingle(plan, writable, opts = {}) {
     const kind = plan.fileKind || opts.fileKind || "video";
-    if (!writable) writable = await dirWritable(opts.dirKind, plan.filename || opts.suggestedName);
+    if (!writable) writable = await dirWritable(opts.dirKind, plan.filename || opts.suggestedName, opts.dirHandle);
     const resp = await nativeFetch(plan.url, {
       credentials: plan.credentials || "omit",
       headers: plan.headers,
@@ -154,7 +159,7 @@ export function createDownloader({ nativeFetch, toast, opfs }) {
       return true;
     }
     const blob = new Blob(chunks, { type: resp.headers.get("content-type") || "video/mp4" });
-    await saveBlob(blob, plan.filename || opts.suggestedName, kind);
+    await saveBlob(blob, plan.filename || opts.suggestedName, { kind, handle: opts.dirHandle });
     toast("✓ 下载完成");
     return true;
   }
@@ -162,7 +167,7 @@ export function createDownloader({ nativeFetch, toast, opfs }) {
   async function runMerged(plan, writable, opts = {}) {
     if (!plan.parts || plan.parts.length < 2) throw new Error("合并计划缺少两路直链");
     const kind = plan.fileKind || opts.fileKind || "video";
-    if (!writable) writable = await dirWritable(opts.dirKind, plan.filename || opts.suggestedName);
+    if (!writable) writable = await dirWritable(opts.dirKind, plan.filename || opts.suggestedName, opts.dirHandle);
     const root = await tempRoot();
     const id = "dl-merge-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8);
     let videoSink = null;
@@ -214,7 +219,7 @@ export function createDownloader({ nativeFetch, toast, opfs }) {
       if (writable) {
         await writable.close();
       } else {
-        await saveBlob(memoryOutput.file(), plan.filename || opts.suggestedName, kind);
+        await saveBlob(memoryOutput.file(), plan.filename || opts.suggestedName, { kind, handle: opts.dirHandle });
       }
       toast("✓ 下载完成（已合并）");
       return true;
@@ -244,7 +249,7 @@ export function createDownloader({ nativeFetch, toast, opfs }) {
     let memoryOutput = null;
     let sink = writable;
     const kind = plan.fileKind || opts.fileKind || "video";
-    if (!sink) sink = await dirWritable(opts.dirKind, plan.filename || opts.suggestedName);
+    if (!sink) sink = await dirWritable(opts.dirKind, plan.filename || opts.suggestedName, opts.dirHandle);
     const credentials = plan.credentials || "omit";
     const headers = plan.headers;
     try {
@@ -331,7 +336,7 @@ export function createDownloader({ nativeFetch, toast, opfs }) {
       if (writable) {
         await writable.close();
       } else {
-        await saveBlob(memoryOutput.file(), plan.filename || opts.suggestedName, kind);
+        await saveBlob(memoryOutput.file(), plan.filename || opts.suggestedName, { kind, handle: opts.dirHandle });
       }
       toast("✓ 下载完成");
       return true;
@@ -347,16 +352,17 @@ export function createDownloader({ nativeFetch, toast, opfs }) {
   }
 
   // 一组小文件顺序保存（图文「全部」）：逐张落盘，某一张失败不影响已经存下的
-  async function runSeries(plan) {
+  async function runSeries(plan, opts = {}) {
     const files = plan.files || [];
     const kind = plan.fileKind || "image";
+    const dir = { kind, handle: opts.dirHandle };
     let saved = 0;
     for (let i = 0; i < files.length; i++) {
       const part = files[i];
       try {
         const resp = await nativeFetch(part.url, { credentials: part.credentials || "omit" });
         if (!resp.ok) throw new Error("HTTP " + resp.status);
-        await saveBlob(await resp.blob(), part.filename, kind);
+        await saveBlob(await resp.blob(), part.filename, dir);
         saved++;
         toast("已保存 " + saved + "/" + files.length);
       } catch (e) {
@@ -372,9 +378,11 @@ export function createDownloader({ nativeFetch, toast, opfs }) {
     // 目录授权只能在点击的激活态里拿：先按已知类别要一次权限，拿不到就落默认下载目录
     const earlyKind = opts.fileKind || (opts.streamToDisk ? "video" : "");
     let dirKind = "";
+    let dirHandle = null;
     if (earlyKind && hasDir(earlyKind)) {
-      dirKind = (await grantDir(earlyKind)) ? earlyKind : "";
-      if (!dirKind) toast("✗ 目录权限未授予，改落浏览器默认下载目录");
+      dirHandle = await grantDir(earlyKind);
+      if (dirHandle) dirKind = earlyKind;
+      else toast("✗ 目录未授权，本次保存到浏览器默认下载目录");
     }
     if (!dirKind && opts.streamToDisk && typeof globalThis.showSaveFilePicker === "function") {
       try {
@@ -392,13 +400,15 @@ export function createDownloader({ nativeFetch, toast, opfs }) {
       const plan = await planOrPromise;
       if (!plan) return false;
       const fileKind = plan.fileKind || earlyKind || "video";
-      // 图文这类点击时还拿不到类别的，解析出计划后再补一次授权（此时通常仍在激活期内）
-      if (!dirKind && fileKind !== earlyKind && hasDir(fileKind) && (await grantDir(fileKind))) {
-        dirKind = fileKind;
+      // 点击时还不知道类别的（例如图文），解析出计划后再补一次授权（此时通常仍在激活期内）
+      if (!dirKind && hasDir(fileKind)) {
+        dirHandle = await grantDir(fileKind);
+        if (dirHandle) dirKind = fileKind;
+        else if (fileKind !== earlyKind) toast("✗ 目录未授权，本次保存到浏览器默认下载目录");
       }
-      const ctx = { ...opts, fileKind, dirKind: dirKind || opts.dirKind };
+      const ctx = { ...opts, fileKind, dirKind: dirKind || opts.dirKind, dirHandle };
       if (plan.series && Array.isArray(plan.files)) {
-        return await runSeries(plan);
+        return await runSeries(plan, ctx);
       }
       if (plan.merge === "fmp4" && Array.isArray(plan.parts)) {
         return await runMerged(plan, writable, ctx);

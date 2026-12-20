@@ -88,20 +88,36 @@ async function readHandle(kind) {
 
 // 句柄跨会话会回到 "prompt"，而 Chrome 只允许在用户手势里重新授权：
 // 必须在点击下载的那一刻调（fetch 之后再请求就没有激活态了）。
+// 返回授权通过的句柄（不只是 true）：后续写盘直接用这个句柄，避免再读一次时状态又变回 prompt。
 export async function grantDir(kind) {
-  if (!hasDir(kind)) return false;
+  if (!hasDir(kind)) return null;
   const handle = await readHandle(kind);
   if (!handle) {
     setDirName(kind, null);
-    return false;
+    return null;
   }
   try {
     let state = await handle.queryPermission({ mode: "readwrite" });
     if (state !== "granted") state = await handle.requestPermission({ mode: "readwrite" });
-    return state === "granted";
+    return state === "granted" ? handle : null;
   } catch (e) {
-    return false;
+    return null;
   }
+}
+
+// 文件系统对文件名的限制比 <a download> 严：控制字符、Windows 保留字符、结尾的点/空格都会让
+// getFileHandle 抛 TypeError；超长名字在 Windows 上也可能直接失败。写盘前统一收一遍。
+function fsSafeName(name) {
+  let s = String(name)
+    .replace(/[\u0000-\u001f<>:"/\\|?*]/g, "_")
+    .replace(/[. ]+$/, "");
+  if (!s) s = "download";
+  const dot = s.lastIndexOf(".");
+  const ext = dot > 0 ? s.slice(dot) : "";
+  let base = dot > 0 ? s.slice(0, dot) : s;
+  const enc = new TextEncoder();
+  while (base && enc.encode(base + ext).length > 180) base = base.slice(0, -1);
+  return base + ext;
 }
 
 // 同目录重名时浏览器下载会自动加 (1)，直接写文件系统会覆盖，这里自己让位
@@ -114,19 +130,32 @@ async function uniqueName(dir, name) {
     try {
       await dir.getFileHandle(candidate);
     } catch (e) {
-      return candidate;
+      // 只有「不存在」才算名字可用；非法名字等错误必须抛出去，否则会拿一个写不进去的名字
+      if (e && e.name === "NotFoundError") return candidate;
+      throw e;
     }
   }
   return base + "-" + Date.now().toString(36) + ext;
 }
 
 // 返回的 sink 与 download.js 里的写入器同形（write/close/abort），大文件可以边下边写
-export async function openDirWrite(kind, name) {
+export async function openDirWrite(kind, name, grantedHandle) {
   if (!name) return null;
-  const handle = await readHandle(kind);
-  if (!handle) return null;
-  if ((await handle.queryPermission({ mode: "readwrite" })) !== "granted") return null;
-  const target = await uniqueName(handle, name);
+  const handle = grantedHandle || (await readHandle(kind));
+  if (!handle) {
+    if (hasDir(kind)) throw new Error("目录句柄已失效，请在右下角设置里重新选择目录");
+    return null;
+  }
+  let state = await handle.queryPermission({ mode: "readwrite" });
+  if (state !== "granted") {
+    try {
+      state = await handle.requestPermission({ mode: "readwrite" });
+    } catch (e) {
+      state = "denied";
+    }
+  }
+  if (state !== "granted") throw new Error("目录未授权（浏览器重启后需在设置里重新确认）");
+  const target = await uniqueName(handle, fsSafeName(name));
   const fh = await handle.getFileHandle(target, { create: true });
   const writer = await fh.createWritable();
   return {
@@ -140,8 +169,8 @@ export async function openDirWrite(kind, name) {
   };
 }
 
-export async function saveDirBlob(kind, name, blob) {
-  const sink = await openDirWrite(kind, name);
+export async function saveDirBlob(kind, name, blob, handle) {
+  const sink = await openDirWrite(kind, name, handle);
   if (!sink) return false;
   await sink.write(blob);
   await sink.close();

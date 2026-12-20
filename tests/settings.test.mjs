@@ -40,7 +40,7 @@ test("目录设置：未配置时不申请权限、也不返回写入器", async
   mem.clear();
   const savedIdb = globalThis.indexedDB;
   delete globalThis.indexedDB;
-  assert.equal(await settings.grantDir("image"), false);
+  assert.equal(await settings.grantDir("image"), null);
   assert.equal(await settings.openDirWrite("image", "a.webp"), null);
   assert.equal(await settings.saveDirBlob("image", "a.webp", new Blob(["x"])), false);
   globalThis.indexedDB = savedIdb;
