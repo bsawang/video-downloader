@@ -44,6 +44,7 @@
   - 文档 `docs/spec.md` 按三层架构重写模块边界与 DownloadPoint 契约
 - 测试：`npm test` → **168 passed / 0 fail**
 - 构建：`dist/douyin.user.js` **200 479 B**（v0.16.9 为 193 759 B，+6 720 B / +3.5%），`@version 0.16.10`；sha256 `9fe61ccb…f299`
+- 发版：release v0.16.10 挂 `douyin.user.js`（200 479 B）+ `icon.png`（5 540 B）；`gh release view` 确认 latest 为 `v0.16.10`，资产 digest 与本地全等
 
 ## v0.16.9 ✅ {三层架构梳理：标准工具集 / 站点适配工具集 / 下载点标准化}
 - 需求（用户）：「标准工具集，站点适配工具集，下载点标准化，可以按这个架构梳理吗」
