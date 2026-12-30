@@ -42,6 +42,8 @@
   - 下载点标准化：五个站点适配器全部改为 `downloadPoints` 声明并输出标准计划；`work-info.js` 移除平台分支与平台标签表，只消费 `platformLabel` / `downloadPoint.sourceUrl`；`naming.js`、`panel.js`、`core.js` 接入 `downloadPoints` 与适配器标签
   - 文档：`docs/spec.md` §3.2 目录与模块边界按三层架构重写
 - 测试：`npm test` → **168 passed / 0 fail**（适配器测试同步为 `plan.type` / `plan.kind`，字段表与命名测试改传 `platformLabel` / `downloadPoint`）
+- 构建：`dist/douyin.user.js` **193 759 B**，`@version 0.16.9`；sha256 `1db739e8…0494`
+- 发版：release v0.16.9 挂 `douyin.user.js`（193 759 B）+ `icon.png`（5 540 B）；`gh release view` 确认 latest 为 `v0.16.9`，资产 digest 与本地全等
 
 ## v0.16.8 ✅ {命名通配符改由站点适配器 metaTags 声明}
 - 反馈（用户）：「现在做站点分析的时候应该已经拿到了不同类型下载点可获取的元数据信息吧」
