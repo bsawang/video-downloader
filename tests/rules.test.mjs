@@ -1,6 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFiberAwemeId, readCreatorMusic, rules } from "../src/platforms/douyin/rules.js";
+import { readFiberAwemeId, readCreatorMusic } from "../src/platforms/douyin/rules.js";
+import { douyinAdapter } from "../src/platforms/douyin/adapter.js";
+
+const allAnchors = () =>
+  douyinAdapter.downloadPoints.flatMap((point) => point.dom.anchors.map((anchor) => ({ ...anchor, point })));
 
 function elWithFiber(chain) {
   const a = { querySelector: () => null };
@@ -27,14 +31,14 @@ test("readFiberAwemeId 链路里没有 awemeInfo 返回 null", () => {
 });
 
 test("作者作品列表锚点使用函数式 idFrom", () => {
-  const rule = rules.anchors.find((r) => r.selector === '[data-e2e="author-card-list"] li');
+  const rule = allAnchors().find((r) => r.selector === '[data-e2e="author-card-list"] li');
   assert.ok(rule, "缺少 author-card-list 规则");
   assert.equal(typeof rule.idFrom, "function");
   assert.deepEqual(rule.mount, ["self"]);
 });
 
 test("详情弹层规则优先挂到播放器盒子，self 排最后", () => {
-  const rule = rules.anchors.find((r) => r.selector === '[class*="video_"]');
+  const rule = allAnchors().find((r) => r.selector === '[class*="video_"]');
   assert.ok(rule, "缺少 video_ 详情规则");
   assert.ok(
     rule.mount.indexOf(".basePlayerContainer") < rule.mount.indexOf("self"),
@@ -77,10 +81,11 @@ test("readCreatorMusic 链路里没有 play_url 返回 null", () => {
 });
 
 test("配乐锚点只覆盖 creator 发布页，且只命中试听中的那一行", () => {
-  const rule = rules.anchors.find((r) => r.music);
+  const point = douyinAdapter.downloadPoints.find((p) => p.id === "audio-creator");
+  const rule = point && point.dom.anchors.find((r) => r.music);
   assert.ok(rule, "缺少配乐锚点");
-  assert.ok(rule.pageScope.test("/creator-micro/content/post/image"), "发布页必须命中");
-  assert.ok(!rule.pageScope.test("/user/abc"), "普通抖音页不能命中");
+  assert.ok(point.page.path.test("/creator-micro/content/post/image"), "发布页必须命中");
+  assert.ok(!point.page.path.test("/user/abc"), "普通抖音页不能命中");
   assert.deepEqual(rule.mount, ['[class*="cover-container-"]']);
   // isSelected 标记优先：没有 active 边框也认
   assert.equal(rule.idFrom(musicCard({ ...MUSIC_PROPS, isSelected: true }, false)), "7714629413057628982");
@@ -91,7 +96,7 @@ test("配乐锚点只覆盖 creator 发布页，且只命中试听中的那一�
 });
 
 test("详情大按钮只在详情播放出现，且让开底部控制条与右侧图标列", () => {
-  const anchors = rules.anchors.filter((r) => r.kind === "detail");
+  const anchors = allAnchors().filter((r) => r.kind === "detail");
   assert.ok(anchors.length >= 2, "详情锚点缺失");
   for (const rule of anchors) {
     assert.equal(typeof rule.gate, "function", "缺少 gate");
@@ -108,9 +113,10 @@ test("详情大按钮只在详情播放出现，且让开底部控制条与右�
 });
 
 test("图文锚点与视频卡片同一套挂载链，只认 /note/ 链接", () => {
-  const rule = rules.anchors.find((r) => r.note);
+  const point = douyinAdapter.downloadPoints.find((p) => p.id === "image-card");
+  const rule = point && point.dom.anchors.find((r) => r.note);
   assert.ok(rule, "缺少图文锚点");
-  assert.ok(rule.pageScope.test("/user/self"), "主页收藏列表必须命中");
+  assert.ok(point.page.path.test("/user/self"), "主页收藏列表必须命中");
   assert.deepEqual(rule.mount, [".videoImage", "self", 'a[href*="/note/"]']);
   assert.equal(rule.idFrom.type, "innerHref");
   assert.deepEqual("/note/7719728782677180395?count=10".match(rule.idFrom.pattern).slice(1), [

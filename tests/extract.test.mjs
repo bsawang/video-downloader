@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { collect, parseLooseJSON, normalizeQuality, sortStreams, sanitizeName } from "../src/kernel/extract.js";
+import { collect, parseLooseJSON, normalizeQuality, sortStreams, sanitizeName } from "../src/standard/extract.js";
 import { douyinAdapter } from "../src/platforms/douyin/adapter.js";
 import { sources } from "../src/platforms/douyin/rules.js";
 import { legacyExtract, legacySimplify } from "./fixtures/legacy.mjs";

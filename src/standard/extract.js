@@ -1,4 +1,4 @@
-// 通用提取：无任何平台字符串。
+// 标准工具集：通用提取与清洗方法，无任何平台字符串。
 export function parseLooseJSON(text) {
   if (typeof text !== "string" || !text) return [];
   const out = [];

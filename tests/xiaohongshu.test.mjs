@@ -11,6 +11,7 @@ import {
   xhsRules,
   xhsStateFromHtml,
 } from "../src/platforms/xiaohongshu/rules.js";
+import { xiaohongshuAdapter } from "../src/platforms/xiaohongshu/adapter.js";
 import {
   xhsFilename,
   xhsLoadNote,
@@ -20,8 +21,7 @@ import {
   xhsResolveDownload,
   xhsNormalizeStreams,
   xhsStub,
-  xiaohongshuAdapter,
-} from "../src/platforms/xiaohongshu/adapter.js";
+} from "../src/platforms/xiaohongshu/toolkit.js";
 import { createStore } from "../src/kernel/store.js";
 
 const NOTE_ID = "6ac31b54000000001b031669";
@@ -193,26 +193,30 @@ test("xhsCardToken/xhsCardTitle/xhsCardAuthor 从卡片 DOM 取占位信息", ()
 
 test("xhsRules 覆盖 www 全站：一条详情 + 一条卡片规则，详情按钮在播放器右上", () => {
   assert.deepEqual(xhsRules.matches, ["*://www.xiaohongshu.com/*"]);
+  const points = xiaohongshuAdapter.downloadPoints;
   assert.deepEqual(
-    xhsRules.anchors.map((a) => a.kind),
+    points.flatMap((p) => p.dom.anchors.map((a) => a.kind)),
     ["detail", "card"]
   );
-  const detail = xhsRules.anchors.find((a) => a.kind === "detail");
+  const detailPoint = points.find((p) => p.id === "video-detail");
+  const detail = detailPoint.dom.anchors.find((a) => a.kind === "detail");
   assert.equal(detail.selector, "#noteContainer");
   assert.deepEqual(detail.pos, { top: 12, right: 12 });
-  assert.equal(detail.pageScope.test(`/explore/${NOTE_ID}`), true);
-  assert.equal(detail.pageScope.test(`/discovery/item/${NOTE_ID}`), true);
-  assert.equal(detail.pageScope.test(`/red_video/${NOTE_ID}`), true);
-  assert.equal(detail.pageScope.test("/explore"), false);
-  assert.equal(detail.pageScope.test("/red_video"), false);
-  const card = xhsRules.anchors.find((a) => a.kind === "card");
+  assert.equal(detailPoint.page.path.test(`/explore/${NOTE_ID}`), true);
+  assert.equal(detailPoint.page.path.test(`/discovery/item/${NOTE_ID}`), true);
+  assert.equal(detailPoint.page.path.test(`/red_video/${NOTE_ID}`), true);
+  assert.equal(detailPoint.page.path.test("/explore"), false);
+  assert.equal(detailPoint.page.path.test("/red_video"), false);
+  const card = points.find((p) => p.id === "video-card").dom.anchors.find((a) => a.kind === "card");
   assert.equal(card.selector, ".note-item");
   assert.equal(card.idFrom(fakeCard({ play: false })), null);
   assert.equal(card.idFrom(fakeCard()), NOTE_ID);
 });
 
 test("xhsRules 详情锚点：弹层不写页面状态时按播放器节点认视频笔记", () => {
-  const detail = xhsRules.anchors.find((a) => a.kind === "detail");
+  const detail = xiaohongshuAdapter.downloadPoints
+    .find((p) => p.id === "video-detail")
+    .dom.anchors.find((a) => a.kind === "detail");
   const restore = withState(undefined);
   const prevLoc = Object.getOwnPropertyDescriptor(globalThis, "location");
   Object.defineProperty(globalThis, "location", {
@@ -512,7 +516,7 @@ test("xiaohongshuAdapter 暴露卡片现取钩子，且不带 SSR/perf 网络源
   assert.equal(xiaohongshuAdapter.perfPattern, null);
   assert.deepEqual(xiaohongshuAdapter.sources, []);
   assert.deepEqual(xiaohongshuAdapter.domSources, []);
-  assert.equal(typeof xiaohongshuAdapter.stub, "function");
+  assert.ok(xiaohongshuAdapter.downloadPoints.every((p) => typeof p.stub === "function"));
   assert.equal(typeof xiaohongshuAdapter.loadItem, "function");
   assert.equal(typeof xiaohongshuAdapter.prefetch, "function");
   assert.equal(typeof xiaohongshuAdapter.refresh, "function");

@@ -28,7 +28,7 @@ export function buildWorkPayload(meta, batch, opts = {}) {
   const stream = (meta && meta.stream) || {};
   const platform = (meta && meta.platform) || "";
   const point = meta && meta.downloadPoint;
-  const kind = (point && point.kind) || workKind(item, stream);
+  const kind = (point && point.type) || workKind(item, stream);
   const fields = [];
   const add = (key, label, type, group, value) => {
     if (value === undefined || value === null || value === "") return;

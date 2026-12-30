@@ -19,6 +19,9 @@ const { xiaohongshuAdapter } = await import("../src/platforms/xiaohongshu/adapte
 const { youtubeAdapter } = await import("../src/platforms/youtube/adapter.js");
 const { dusheAdapter } = await import("../src/platforms/dushe/adapter.js");
 
+const pointOf = (adapter, type, id) =>
+  adapter.downloadPoints.find((p) => p.type === type && (!id || p.id === id));
+
 const enc = new TextEncoder();
 
 function concat(...parts) {
@@ -139,9 +142,10 @@ test("命名标签：可选通配符按站点与类型区分（由适配器 down
   };
   const tags = (adapter, kind) =>
     naming.namingTagGroups(adapter.downloadPoints, kind).flatMap((g) => g.items.map((i) => i.tag));
+  const typesOf = (adapter) => [...new Set(adapter.downloadPoints.map((p) => p.type))];
   const common = ["date", "seq", "title", "platform", "id", "kind"];
   for (const [site, adapter] of Object.entries(adapters)) {
-    for (const kind of Object.keys(adapter.downloadPoints)) {
+    for (const kind of typesOf(adapter)) {
       const list = tags(adapter, kind);
       for (const tag of common) assert.ok(list.includes(tag), `${site}/${kind} 应包含 ${tag}`);
       assert.equal(list.includes("quality"), kind === "video", `${site}/${kind} quality`);
@@ -150,16 +154,26 @@ test("命名标签：可选通配符按站点与类型区分（由适配器 down
       assert.equal(list.includes("published"), kind === "video" && site !== "dushe", `${site}/${kind} published`);
     }
   }
-  assert.deepEqual(Object.keys(douyinAdapter.downloadPoints).sort(), ["audio", "image", "video"]);
+  assert.deepEqual(typesOf(douyinAdapter).sort(), ["audio", "image", "video"]);
   for (const adapter of [bilibiliAdapter, xiaohongshuAdapter, youtubeAdapter, dusheAdapter]) {
-    assert.deepEqual(Object.keys(adapter.downloadPoints), ["video"]);
+    assert.deepEqual(typesOf(adapter), ["video"]);
   }
   assert.deepEqual(tags(douyinAdapter, "audio").filter((t) => ["quality", "published", "music"].includes(t)), ["music"]);
   assert.ok(!tags(douyinAdapter, "image").includes("music"));
   assert.ok(tags(douyinAdapter, "video").includes("published"));
   assert.ok(!tags(dusheAdapter, "video").includes("author"));
-  assert.ok(douyinAdapter.downloadPoints.video.sourceUrl({ videoId: "123" }).includes("/video/123"));
-  assert.ok(douyinAdapter.downloadPoints.image.sourceUrl({ videoId: "123" }).includes("/note/123"));
+  assert.ok(pointOf(douyinAdapter, "video").sourceUrl({ videoId: "123" }).includes("/video/123"));
+  assert.ok(pointOf(douyinAdapter, "image").sourceUrl({ videoId: "123" }).includes("/note/123"));
+  // 下载点标准化：类型 / 页面 / DOM / 取链 / 元数据列表
+  for (const adapter of Object.values(adapters)) {
+    for (const point of adapter.downloadPoints) {
+      assert.ok(point.id && point.type && point.label);
+      assert.ok(point.page && typeof point.page === "object");
+      assert.ok(Array.isArray(point.dom.anchors) && point.dom.anchors.length > 0);
+      assert.equal(typeof point.resolve, "function");
+      assert.ok(Array.isArray(point.metaTags) && point.metaTags.length > 0);
+    }
+  }
 });
 
 test("VD 命名：日期戳、批次名、扩展名与系列后缀", () => {
@@ -303,7 +317,7 @@ test("字段表：作品信息按标准 fields 输出，空字段跳过、来源
       stream: { label: "1080p" },
       platform: "douyin",
       platformLabel: douyinAdapter.label,
-      downloadPoint: douyinAdapter.downloadPoints.video,
+      downloadPoint: pointOf(douyinAdapter, "video"),
     },
     { name: "VD_20261221_001", date: "20261221", seq: 1 },
     { downloadedAt: "2026-12-21T02:30:00.000Z" }
@@ -335,7 +349,7 @@ test("字段表：各平台来源地址与图文序号/分P", () => {
         stream: { label: "高清 1080P" },
         platform: "bilibili",
         platformLabel: bilibiliAdapter.label,
-        downloadPoint: bilibiliAdapter.downloadPoints.video,
+        downloadPoint: pointOf(bilibiliAdapter, "video"),
       },
       { name: "VD_20261221_002" }
     )
@@ -349,7 +363,7 @@ test("字段表：各平台来源地址与图文序号/分P", () => {
         stream: { label: "720p" },
         platform: "xiaohongshu",
         platformLabel: xiaohongshuAdapter.label,
-        downloadPoint: xiaohongshuAdapter.downloadPoints.video,
+        downloadPoint: pointOf(xiaohongshuAdapter, "video"),
       },
       { name: "b" }
     )
@@ -362,7 +376,7 @@ test("字段表：各平台来源地址与图文序号/分P", () => {
         stream: { label: "1080p" },
         platform: "youtube",
         platformLabel: youtubeAdapter.label,
-        downloadPoint: youtubeAdapter.downloadPoints.video,
+        downloadPoint: pointOf(youtubeAdapter, "video"),
       },
       { name: "b" }
     )
@@ -375,7 +389,7 @@ test("字段表：各平台来源地址与图文序号/分P", () => {
         stream: { kind: "all", label: "全部（2 张）" },
         platform: "douyin",
         platformLabel: douyinAdapter.label,
-        downloadPoint: douyinAdapter.downloadPoints.image,
+        downloadPoint: pointOf(douyinAdapter, "image"),
       },
       { name: "b" },
       { index: 2, total: 2 }
@@ -409,7 +423,7 @@ test("下载：VD 命名 + MP4 尾部内嵌字段表，文件名批次与元数�
           stream: { label: "1080p" },
           platform: "douyin",
           platformLabel: douyinAdapter.label,
-          downloadPoint: douyinAdapter.downloadPoints.video,
+          downloadPoint: pointOf(douyinAdapter, "video"),
         },
       }
     );
@@ -453,7 +467,7 @@ test("下载：自定义命名格式仍写元数据", async () => {
           stream: { label: "1080p" },
           platform: "youtube",
           platformLabel: youtubeAdapter.label,
-          downloadPoint: youtubeAdapter.downloadPoints.video,
+          downloadPoint: pointOf(youtubeAdapter, "video"),
         },
       }
     );

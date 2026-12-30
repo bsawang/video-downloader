@@ -1,4 +1,4 @@
-import { collect } from "./extract.js";
+import { collect } from "../standard/extract.js";
 
 export function debug(...args) {
   if (globalThis.__DL_DEBUG) console.log("[dl]", ...args);

@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { biliCardBvid, biliCardTitle, biliRules, readBiliPage } from "../src/platforms/bilibili/rules.js";
+import { bilibiliAdapter } from "../src/platforms/bilibili/adapter.js";
 import {
   biliFilename,
   biliLoadCard,
@@ -9,10 +10,9 @@ import {
   biliResolveDownload,
   biliRefresh,
   biliStub,
-  bilibiliAdapter,
   buildBiliDashStreams,
   buildBiliStreams,
-} from "../src/platforms/bilibili/adapter.js";
+} from "../src/platforms/bilibili/toolkit.js";
 import { createStore } from "../src/kernel/store.js";
 
 function withState(state) {
@@ -392,9 +392,10 @@ test("biliCardTitle 依次尝试首页/热门/排行标题选择器", () => {
 
 test("biliRules 覆盖卡片页：www 全站 + 搜索站，四条卡片规则", () => {
   assert.deepEqual(biliRules.matches, ["*://www.bilibili.com/*", "*://search.bilibili.com/*"]);
-  const kinds = biliRules.anchors.map((a) => a.kind);
+  const anchors = bilibiliAdapter.downloadPoints.flatMap((p) => p.dom.anchors);
+  const kinds = anchors.map((a) => a.kind);
   assert.deepEqual(kinds, ["detail", "card", "card", "card", "card"]);
-  const cardSel = biliRules.anchors.filter((a) => a.kind === "card").map((a) => a.selector);
+  const cardSel = anchors.filter((a) => a.kind === "card").map((a) => a.selector);
   assert.deepEqual(cardSel, [
     ".bili-video-card",
     ".video-card",
@@ -402,9 +403,9 @@ test("biliRules 覆盖卡片页：www 全站 + 搜索站，四条卡片规则", 
     ".video-page-card-small",
   ]);
   // 卡片按钮让开右上角站内控件
-  assert.ok(biliRules.anchors.filter((a) => a.kind === "card").every((a) => a.iconRight === 44));
+  assert.ok(anchors.filter((a) => a.kind === "card").every((a) => a.iconRight === 44));
   // 播放器按钮挂右上，让开底部控制条并停在站内「反馈」按钮左侧
-  const detail = biliRules.anchors.find((a) => a.kind === "detail");
+  const detail = anchors.find((a) => a.kind === "detail");
   assert.deepEqual(detail.pos, { top: 12, right: 56 });
 });
 
@@ -532,7 +533,7 @@ test("biliStub 只带 bvid 与 DOM 标题，不带档位", () => {
 });
 
 test("bilibiliAdapter 暴露卡片页钩子", () => {
-  assert.equal(typeof bilibiliAdapter.stub, "function");
+  assert.ok(bilibiliAdapter.downloadPoints.some((p) => typeof p.stub === "function"));
   assert.equal(typeof bilibiliAdapter.loadItem, "function");
   assert.equal(typeof bilibiliAdapter.prefetch, "function");
 });

@@ -91,7 +91,8 @@ export function setSettingsAdapter(adapter) {
 
 function availableKinds() {
   if (!activeDownloadPoints) return NAMING_KINDS;
-  const kinds = NAMING_KINDS.filter((k) => activeDownloadPoints[k]);
+  const types = new Set(activeDownloadPoints.map((p) => p.type));
+  const kinds = NAMING_KINDS.filter((k) => types.has(k));
   return kinds.length ? kinds : NAMING_KINDS;
 }
 
@@ -143,7 +144,12 @@ function renderNamingPreview(root) {
   const input = root.querySelector(".fmt");
   const formatter = input.value.trim() || DEFAULT_NAMING_FORMAT;
   const sample = PREVIEW_SAMPLES[activeKind] || PREVIEW_SAMPLES.video;
-  const meta = { ...sample.meta, platform: activeSite || sample.meta.platform, platformLabel: activeLabel };
+  const meta = {
+    ...sample.meta,
+    platform: activeSite || sample.meta.platform,
+    platformLabel: activeLabel,
+    downloadPoint: { type: activeKind },
+  };
   const lines = [];
   for (let i = 0; i < sample.lines; i++) {
     const base = formatBaseName(formatter, meta, sample.batch);

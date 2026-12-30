@@ -1,6 +1,6 @@
 import { mergeFmp4Blobs } from "./merge.js";
 import { parsePlaylist } from "./hls.js";
-import { normalizeDownloadPlan } from "./plan.js";
+import { normalizeDownloadPlan } from "../standard/plan.js";
 import { hasDir, grantDir, openDirWrite, saveDirBlob, namingFormat } from "./settings.js";
 import { dateStamp, allocateBatch, extOf, formatBaseName, renamePlan } from "./naming.js";
 import { buildWorkPayload, workKind } from "./work-info.js";

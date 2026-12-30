@@ -1,16 +1,21 @@
-// 站点适配工具集：把各站点重复的声明、下载点描述与校验收敛到一处，
-// 站点适配器只保留差异部分（发现规则、取流、直链解析）。
+// 站点适配工具集：把各站点重复的适配器与下载点声明收敛到一处。
+// 下载点是一份完整配置：类型 / 页面 / DOM / 取链方法 / 可获取元数据列表。
 export function defineDownloadPoints(points) {
-  const out = {};
-  for (const [kind, point] of Object.entries(points || {})) {
-    out[kind] = {
-      kind,
-      label: point.label || kind,
+  return (Array.isArray(points) ? points : []).map((point) => {
+    const type = point.type || "video";
+    const page = point.page || {};
+    return {
+      ...point,
+      id: point.id || type + (page.id ? "-" + page.id : ""),
+      type,
+      label: point.label || type,
+      page,
+      dom: { anchors: Array.isArray(point.dom && point.dom.anchors) ? point.dom.anchors : [] },
       metaTags: Array.isArray(point.metaTags) ? [...point.metaTags] : [],
+      resolve: typeof point.resolve === "function" ? point.resolve : () => null,
       sourceUrl: typeof point.sourceUrl === "function" ? point.sourceUrl : () => "",
     };
-  }
-  return out;
+  });
 }
 
 export function defineAdapter(def) {
@@ -19,6 +24,6 @@ export function defineAdapter(def) {
   return {
     ...def,
     label: def.label || def.id,
-    downloadPoints: defineDownloadPoints(def.downloadPoints || {}),
+    downloadPoints: defineDownloadPoints(def.downloadPoints || []),
   };
 }

@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { douyinAdapter, fiberToRaw, musicExt } from "../src/platforms/douyin/adapter.js";
+import { douyinAdapter } from "../src/platforms/douyin/adapter.js";
+import { douyinFiberToRaw as fiberToRaw, douyinMusicExt as musicExt } from "../src/platforms/douyin/toolkit.js";
 import { readNoteImages } from "../src/platforms/douyin/rules.js";
 import { scanDomSources } from "../src/kernel/hook.js";
 import { createStore } from "../src/kernel/store.js";
@@ -91,19 +92,18 @@ function musicCard(props) {
 
 test("配乐 stub 只对配乐锚点生效，档位就是那条 CDN 原声", () => {
   const el = musicCard(MUSIC_PROPS);
-  const item = douyinAdapter.stub("7714629413057628982", el, { music: true });
+  const point = douyinAdapter.downloadPoints.find((p) => p.id === "audio-creator");
+  const item = point.stub("7714629413057628982", el, { music: true });
   assert.equal(item.videoId, "7714629413057628982");
   assert.equal(item.author, "龙小旭");
   assert.deepEqual(item.streams, [{ label: "原声音频", url: MUSIC_URL }]);
-  // 普通视频锚点没有配乐会话，不能凭空造条目
-  assert.equal(douyinAdapter.stub("7701655982320979215", el, {}), null);
+  // 视频下载点不挂 stub，不会凭空造配乐条目
+  assert.equal(douyinAdapter.downloadPoints.find((p) => p.id === "video-card").stub, undefined);
 });
 
 test("配乐下载按地址扩展名命名，凭据 omit", async () => {
-  const plan = await douyinAdapter.resolveDownload(
-    { music: true, title: "@龙小旭创作的原声", author: "龙小旭" },
-    { url: MUSIC_URL }
-  );
+  const point = douyinAdapter.downloadPoints.find((p) => p.id === "audio-creator");
+  const plan = await point.resolve({ music: true, title: "@龙小旭创作的原声", author: "龙小旭" }, { url: MUSIC_URL });
   assert.equal(plan.url, MUSIC_URL);
   assert.equal(plan.credentials, "omit");
   assert.equal(plan.kind, "audio");
@@ -179,7 +179,8 @@ test("readNoteImages 取每张图的 webp，标题作者来自 props", () => {
 });
 
 test("图文 stub：「全部」排第一，后面逐张；普通锚点不生效", () => {
-  const item = douyinAdapter.stub("7719728782677180395", noteCard(NOTE_INFO), { note: true });
+  const point = douyinAdapter.downloadPoints.find((p) => p.id === "image-card");
+  const item = point.stub("7719728782677180395", noteCard(NOTE_INFO), { note: true });
   assert.equal(item.images.length, 2);
   assert.equal(item.streams[0].label, "全部（2 张）");
   assert.equal(item.streams[0].kind, "all");
@@ -187,12 +188,13 @@ test("图文 stub：「全部」排第一，后面逐张；普通锚点不生效
     item.streams.slice(1).map((s) => s.label),
     ["第 1 张", "第 2 张"]
   );
-  assert.equal(douyinAdapter.stub("7719728782677180395", noteCard(NOTE_INFO), {}), null);
+  assert.equal(douyinAdapter.downloadPoints.find((p) => p.id === "video-card").stub, undefined);
 });
 
 test("图文下载：全部走一组文件，单张按序号命名", async () => {
-  const item = douyinAdapter.stub("1", noteCard(NOTE_INFO), { note: true });
-  const all = douyinAdapter.resolveDownload(item, item.streams[0]);
+  const point = douyinAdapter.downloadPoints.find((p) => p.id === "image-card");
+  const item = point.stub("1", noteCard(NOTE_INFO), { note: true });
+  const all = point.resolve(item, item.streams[0]);
   assert.equal(all.type, "series");
   assert.deepEqual(
     all.files.map((f) => f.filename),
@@ -201,7 +203,7 @@ test("图文下载：全部走一组文件，单张按序号命名", async () =>
   assert.equal(all.files[0].credentials, "omit");
   // 下载目录按类别分派：图片计划必须自带 kind，否则会被当成视频写进视频目录
   assert.equal(all.kind, "image");
-  const one = douyinAdapter.resolveDownload(item, item.streams[2]);
+  const one = point.resolve(item, item.streams[2]);
   assert.equal(one.url, item.images[1]);
   assert.equal(one.kind, "image");
   assert.match(one.filename, /_2\.webp$/);

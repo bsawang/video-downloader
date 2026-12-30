@@ -63,40 +63,6 @@ export const biliRules = {
   perfPattern: null,
   qualityMap: {},
   isVideo: (o) => !!(o && o.bvid && o.cid),
-  anchors: [
-    {
-      selector: "#bilibili-player",
-      // videoId 只在打开播放页后才拿得到（cid 随分P切换变化），所以用函数式 idFrom
-      idFrom: () => {
-        const page = readBiliPage();
-        return page ? page.cid : null;
-      },
-      kind: "detail",
-      pageScope: /^\/video\//,
-      mount: [".bpx-player-video-area", ".bpx-player-container", "self"],
-      // 右上角是站内「反馈」按钮（.bpx-player-top-issue，12px 内缩 36×24），按钮让到它左侧并垂直居中
-      pos: { top: 12, right: 56 },
-    },
-    // 卡片类：视频Id 用 bvid，cid 与档位在点开时经接口现取（见 adapter.loadItem）
-    // iconRight：卡片右上角是站内「稍后再看」，按钮左移让位
-    { selector: ".bili-video-card", idFrom: biliCardBvid, kind: "card", iconRight: 44, mount: ["self"] },
-    {
-      selector: ".video-card",
-      idFrom: biliCardBvid,
-      kind: "card",
-      iconRight: 44,
-      mount: [".video-card__content", "self"],
-    },
-    { selector: ".rank-item", idFrom: biliCardBvid, kind: "card", iconRight: 44, mount: [".img", "self"] },
-    // 详情页右侧「相关推荐」：结构与首页卡片不同，挂在缩略图上
-    {
-      selector: ".video-page-card-small",
-      idFrom: biliCardBvid,
-      kind: "card",
-      iconRight: 44,
-      mount: [".pic", "self"],
-    },
-  ],
   fallback: { title: "B站视频", author: "当前播放", label: "当前清晰度" },
 };
 

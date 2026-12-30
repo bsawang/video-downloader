@@ -5,6 +5,7 @@ import { createButton, toast, ensureHoverStyle } from "./ui.js";
 import { createDownloader } from "./download.js";
 import { workKind } from "./work-info.js";
 import { mountSettingsEntry } from "./panel.js";
+import { pageMatches } from "../standard/url.js";
 
 export function start(adapter) {
   const store = createStore();
@@ -80,10 +81,19 @@ export function start(adapter) {
   window.addEventListener("scroll", scheduleOverlay, { capture: true, passive: true });
   window.addEventListener("resize", scheduleOverlay, { passive: true });
 
+  function activeAnchorRules() {
+    const out = [];
+    for (const point of adapter.downloadPoints || []) {
+      if (!pageMatches(point.page)) continue;
+      for (const anchor of (point.dom && point.dom.anchors) || []) out.push({ ...anchor, point });
+    }
+    return out;
+  }
+
   function renderAll() {
     // 规则可以自带门槛：详情专用按钮在信息流里不该出现（每个卡片都有自己的播放器）。
     // 先过滤再清理，页面切走后残留的按钮才会被摘掉。
-    const found = scan(adapter.anchors).filter((f) => !f.rule.gate || f.rule.gate(f.el));
+    const found = scan(activeAnchorRules()).filter((f) => !f.rule.gate || f.rule.gate(f.el));
     const foundEls = new Set(found.map((f) => f.el));
     for (const el of mountedEls) {
       if (foundEls.has(el)) continue;
@@ -122,8 +132,9 @@ export function start(adapter) {
       let item = store.get(videoId);
       // 卡片页只知 bvid：先挂占位条目，档位等 hover 预取或点击时解析
       let stub = false;
-      if (!item && adapter.stub) {
-        item = adapter.stub(videoId, el, rule) || null;
+      const stubFn = (rule.point && rule.point.stub) || adapter.stub;
+      if (!item && stubFn) {
+        item = stubFn(videoId, el, rule) || null;
         stub = !!item;
       }
       if (!item || (!item.streams.length && !stub)) {
@@ -159,11 +170,12 @@ export function start(adapter) {
             : null,
         onPick: (stream, activeItem) => {
           toast("开始下载 " + stream.label + " …");
+          const point = rule.point || null;
+          const resolver = (point && point.resolve) || adapter.resolveDownload;
           // 同步进 download：picker 需要用户点击的激活态，异步解析只能包成 Promise 传进去
-          const plan = Promise.resolve().then(() => adapter.resolveDownload(activeItem, stream));
+          const plan = Promise.resolve().then(() => resolver(activeItem, stream));
           const name = adapter.filename ? adapter.filename(activeItem, stream) : undefined;
-          const kind = workKind(activeItem, stream);
-          const point = adapter.downloadPoints && adapter.downloadPoints[kind];
+          const kind = (point && point.type) || workKind(activeItem, stream);
           download(plan, {
             streamToDisk: !!adapter.streamToDisk,
             fileKind: kind,

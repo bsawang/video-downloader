@@ -31,13 +31,15 @@ export const NAMING_TAG_GROUPS = [
 
 const KNOWN_TAGS = new Set(NAMING_TAG_GROUPS.flatMap((g) => g.items.map((i) => i.tag)));
 
-// 可选标签由各站点适配器声明的 downloadPoints（站点分析得到的各下载点可用字段）决定；
+// 可选标签由各站点适配器声明的 downloadPoints（每个下载点声明可获取元数据）决定；
 // date/seq 是下载时生成的通用字段，所有类型始终可用。
 export function namingTagGroups(downloadPoints, kind) {
   const k = normalizeKind(kind);
-  const hasCaps = !!downloadPoints && typeof downloadPoints === "object";
-  const point = hasCaps ? downloadPoints[k] : null;
-  const allowed = hasCaps ? new Set(Array.isArray(point && point.metaTags) ? point.metaTags : []) : null;
+  const points = Array.isArray(downloadPoints) ? downloadPoints : [];
+  const hasCaps = points.length > 0;
+  const allowed = hasCaps
+    ? new Set(points.filter((p) => p.type === k).flatMap((p) => (Array.isArray(p.metaTags) ? p.metaTags : [])))
+    : null;
   return NAMING_TAG_GROUPS.map((group) => ({
     ...group,
     items: group.items.filter((item) => {
@@ -121,7 +123,7 @@ export function namingVars(meta, batch) {
   const item = (meta && meta.item) || {};
   const stream = (meta && meta.stream) || {};
   const b = batch || {};
-  const kind = (meta && meta.downloadPoint && meta.downloadPoint.kind) || workKind(item, stream);
+  const kind = (meta && meta.downloadPoint && meta.downloadPoint.type) || workKind(item, stream);
   const music =
     item.music && typeof item.music === "object"
       ? item.music.title || ""
@@ -154,7 +156,7 @@ function sanitizeBase(raw) {
 export function formatBaseName(formatter, meta, batch) {
   const item = (meta && meta.item) || {};
   const stream = (meta && meta.stream) || {};
-  const kind = (meta && meta.downloadPoint && meta.downloadPoint.kind) || workKind(item, stream);
+  const kind = (meta && meta.downloadPoint && meta.downloadPoint.type) || workKind(item, stream);
   const site = (meta && meta.platform) || "";
   const template =
     String(formatter == null ? "" : formatter).trim() || namingFormat(site, kind) || DEFAULT_FORMAT;

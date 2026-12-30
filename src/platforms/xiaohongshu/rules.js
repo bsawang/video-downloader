@@ -1,7 +1,7 @@
 // 小红书（www.xiaohongshu.com）的全部平台常量集中在此文件。kernel 不得引用本文件的任何字符串。
 // 笔记详情数据来自页面内联的 __INITIAL_STATE__（详情页直开与卡片弹层都是它），
 // 卡片页只有笔记 id 与 xsec_token，档位要按需再取（见 adapter）。
-import { sortStreams } from "../../kernel/extract.js";
+import { sortStreams } from "../../standard/extract.js";
 
 // red_video 是 /red_video 栏目打开笔记时的路径（xsec_source=pc_dual_feed）
 const NOTE_PATH = /^\/(?:explore|discovery\/item|red_video)\/([0-9A-Za-z]{24})/;
@@ -174,36 +174,5 @@ export const xhsRules = {
   perfPattern: null,
   qualityMap: {},
   isVideo: (o) => !!(o && o.type === "video" && o.video && o.video.media),
-  anchors: [
-    {
-      selector: "#noteContainer",
-      // 图文笔记没有播放器可下，等 noteDetailMap 就绪后只认 video 类型；
-      // 新版弹层从接口取数据、不写 __INITIAL_STATE__，此时按容器里是否已有播放器判断；
-      // .player-container 比 video 先插入，等 video 会白等一次站点取流
-      idFrom: (el) => {
-        const loc = globalThis.location;
-        const id = xhsNoteIdFromPath(loc && loc.pathname);
-        if (!id) return null;
-        if (xhsIsVideoNote(xhsStateNote(id))) return id;
-        return el && el.querySelector && el.querySelector(".player-container, .video-player-media, video")
-          ? id
-          : null;
-      },
-      kind: "detail",
-      pageScope: /^\/(?:explore|discovery\/item|red_video)\/[0-9A-Za-z]{24}/,
-      mount: [".player-container", ".media-container", "self"],
-      // 播放器控件都在底部，右上角留空；按钮放播放器右上角
-      pos: { top: 12, right: 12 },
-    },
-    // 卡片页：只有笔记 id 与 xsec_token，档位在 hover/点击时按需取（见 adapter.loadItem）
-    {
-      selector: ".note-item",
-      // .play-icon 是站内给视频笔记打的角标，图文笔记不注入
-      idFrom: (el) =>
-        el && el.querySelector && el.querySelector(".play-icon") ? el.getAttribute("data-note-id") : null,
-      kind: "card",
-      mount: ["self"],
-    },
-  ],
   fallback: { title: "小红书视频", author: "当前播放", label: "当前清晰度" },
 };

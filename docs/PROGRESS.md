@@ -34,6 +34,17 @@
 | M10.3 | ✅ | 批次 8 |
 | M10.4 | ✅ | 批次 8 |
 
+## v0.16.10 ✅ {按修正后的三层架构重构：通用工具 / 站点工具集 / 下载点完整配置}
+- 需求（用户）：标准工具集 = 所有站点可能需要的方法封装（如域名获取）；站点适配工具集 = 站点级能力封装（如获取用户信息）；下载点标准化 = 具体下载点配置，包含类型、页面、DOM、下载链接获取方法、可获取元数据列表
+- 实现：
+  - 标准工具集 `src/standard/`：`url.js`（currentUrl/currentPath/currentHost/currentDomain/currentOrigin/pageMatches）、`extract.js`、`plan.js`（从 kernel 移入）
+  - 站点适配工具集：每个站点新增 `toolkit.js`，封装站点级能力（getUserInfo / parse / normalizeStreams / loadItem / refresh / resolve 辅助 / sourceUrl 等）
+  - 下载点标准化：每个站点新增 `points.js`，下载点改为完整配置数组（`type` / `page` / `dom.anchors` / `resolve` / `metaTags` / `sourceUrl` / `stub`）；`core` 按下载点 `page` 过滤、按 `dom.anchors` 挂载、点击时调用对应下载点 `resolve`
+  - 站点适配器 `adapter.js` 只负责组装 rules + toolkit + points；`rules.js` 不再放 anchors
+  - 文档 `docs/spec.md` 按三层架构重写模块边界与 DownloadPoint 契约
+- 测试：`npm test` → **168 passed / 0 fail**
+- 构建：`dist/douyin.user.js` **200 479 B**（v0.16.9 为 193 759 B，+6 720 B / +3.5%），`@version 0.16.10`；sha256 `9fe61ccb…f299`
+
 ## v0.16.9 ✅ {三层架构梳理：标准工具集 / 站点适配工具集 / 下载点标准化}
 - 需求（用户）：「标准工具集，站点适配工具集，下载点标准化，可以按这个架构梳理吗」
 - 实现：

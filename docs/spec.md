@@ -31,10 +31,9 @@ VideoItem = {
 Stream = { label: string, url?: string, qn?: number, itag?: number,
            kind?: 'video' | 'audio' | 'mux', audioItag?: number }
 // label 如 "1080p" / "1080P"；url 为带签名的直链，能预取到时才填；
-// 直链会过期的平台只记平台档位码（B站 qn / YouTube itag），点下载时由 adapter.resolveDownload 现取；
+// 直链会过期的平台只记平台档位码（B站 qn / YouTube itag），点下载时由下载点的 resolve 现取；
 // kind 标记分离流（画面/音频各一条）；'mux' 表示该档由画面+音轨合并输出，缺省为可直接播放的单文件流
-DownloadPlan = { url: string, credentials: 'omit' | 'include', headers?: Record<string,string>, filename?: string }
-MuxPlan = { parts: [DownloadPlan, DownloadPlan], merge: 'fmp4', filename?: string } // parts[0] 画面，parts[1] 音轨
+DownloadPlan = { type: 'single' | 'series' | 'fmp4' | 'hls', kind: 'video' | 'image' | 'audio', ... } // 见 standard/plan.js
 ```
 
 ### 2.2 平台适配契约
@@ -48,15 +47,23 @@ PlatformAdapter = {
   ssrSelector: string | null,              // 无 SSR 采集源时为 null
   perfPattern: RegExp | null,              // 无性能兜底源时为 null
   refresh?: (store: Store) => Promise<void>, // 平台数据需现取时由 adapter 自己拉，见 M1.2
+  label: string,                           // 站点显示名
   parse(raw: object): VideoItem | null,    // 平台原始条目 → 中性条目
   normalizeStreams(raw: object): Stream[], // 平台清晰度 → 中性流
-  resolveDownload(item: VideoItem, stream: Stream): DownloadPlan | MuxPlan | Promise<DownloadPlan | MuxPlan>, // 允许异步现取直链、合并档返回两路
+  downloadPoints: DownloadPoint[],         // 下载点标准化配置：type / page / dom / resolve / metaTags / sourceUrl
   filename?(item: VideoItem, stream: Stream): string, // 平台自定义文件名（B站含分P），缺省用 kernel 规则
   streamToDisk?: boolean,                  // 长视频落盘：true 时走 File System Access，见 M2.2
-  stub?(videoId: string, el: Element, rule: AnchorRule): VideoItem | null, // 只知 id 时先挂占位条目，见 M7.4
   loadItem?(videoId: string, store: Store): Promise<VideoItem>,            // 点击时补齐占位条目（可能发请求）
   prefetch?(videoId: string, store: Store): void,                          // hover 预热，失败静默
-  anchors: AnchorRule[]                    // 见 M3.1
+}
+DownloadPoint = {
+  id: string, type: 'video' | 'image' | 'audio', label: string,
+  page: { path?: RegExp, match?: (ctx: {path,url,host,origin}) => boolean },
+  dom: { anchors: AnchorRule[] },          // 见 M3.1
+  resolve(item: VideoItem, stream: Stream): DownloadPlan | Promise<DownloadPlan>,
+  metaTags: string[],                      // 可获取元数据列表
+  sourceUrl: (item: VideoItem) => string,
+  stub?(videoId: string, el: Element, rule: AnchorRule): VideoItem | null
 }
 Source = { id: string, priority: number, reachableInPage: boolean,
            match(url: string): boolean, extract(text: string): object[] }
@@ -89,14 +96,16 @@ AnchorRule = { selector: string, kind: 'card' | 'detail', mount: string[],   // 
 ### 3.2 目录与模块边界
 
 ```
-标准工具集（与站点无关的契约、引擎与通用能力）
-src/kernel/extract.js      纯函数：deepFind / parseLooseJSON / normalizeQuality / sortStreams / sanitizeName
+标准工具集（跨站点通用方法，任何站点都可调用）
+src/standard/url.js        当前地址/域名/路径获取、pageMatches 页面匹配
+src/standard/extract.js    纯函数：deepFind / parseLooseJSON / normalizeQuality / sortStreams / sanitizeName / collect
+src/standard/plan.js       标准下载计划构造与归一化：single / series / fmp4 / hls
+公共引擎与能力（与站点无关）
 src/kernel/store.js        候选仓库：upsert / merge / get
 src/kernel/settings.js     按站点/类型保存命名格式与目录句柄
 src/kernel/naming.js       命名 formatter、标签解析、批次序号
 src/kernel/work-info.js    作品元数据字段表（只消费标准 meta 字段）
 src/kernel/media-meta.js   media-meta 标准载荷读写
-src/kernel/plan.js         标准下载计划契约：single / series / fmp4 / hls
 src/kernel/hook.js         多源采集调度（fetch/XHR/SSR/DOM/perf）
 src/kernel/mount.js        规则驱动扫描 + 挂载
 src/kernel/ui.js           hover / popover / toast
@@ -104,18 +113,14 @@ src/kernel/panel.js        设置面板（类型 Tab + 命名 + 目录）
 src/kernel/download.js     标准下载计划 → blob transport / File System Access 落盘 / 合并下载编排
 src/kernel/merge.js        零依赖 fMP4 box 解析与音视频分片合并
 src/kernel/hls.js          HLS 清单解析与分片下载
-src/kernel/core.js         组装 kernel，暴露 start(adapter)
-站点适配工具集（站点适配器共用的声明与构造工具）
+src/kernel/core.js         组装 kernel，按下载点 page/dom 挂载并按 resolve 取链
+站点适配工具集（站点级能力封装，供该站点各下载点复用）
+src/platforms/<site>/rules.js    站点常量、页面状态/数据读取
+src/platforms/<site>/toolkit.js  站点级能力：getUserInfo / parse / normalizeStreams / loadItem / refresh / resolve 辅助等
+下载点标准化（每个下载点是一份完整配置）
+src/platforms/<site>/points.js   下载点数组：type / page / dom / resolve / metaTags / sourceUrl / stub
+src/platforms/<site>/adapter.js  组装 rules + toolkit + points，交给 defineAdapter
 src/adapter-kit/define-adapter.js  defineAdapter / defineDownloadPoints：适配器与下载点声明归一化
-站点适配（只保留站点差异：发现规则、取流、直链解析）
-src/platforms/douyin/rules.js    抖音全部常量与规则
-src/platforms/douyin/adapter.js  downloadPoints / parse / normalizeStreams / resolveDownload
-src/platforms/bilibili/rules.js     B站全部常量、页面状态读取、锚点规则
-src/platforms/bilibili/adapter.js   downloadPoints / 清晰度现取 / 直链解析 / 文件名 / refresh
-src/platforms/xiaohongshu/rules.js    小红书全部常量、页面状态读取、锚点规则
-src/platforms/xiaohongshu/adapter.js  downloadPoints / 笔记页现取 / 令牌缓存 / 直链解析 / 文件名 / refresh
-src/platforms/youtube/*              YouTube 发现、现取与 downloadPoints
-src/platforms/dushe/*                毒舌电影 HLS 发现与 downloadPoints
 src/entry/tm.js            按 URL 选 adapter 并调 start(adapter)
 tools/build.mjs            ESM 拼接为单文件 user.js（合并各 adapter 的 @match）
 tools/probe.mjs            CDP 四指标（阶段 0 仅骨架）
@@ -125,7 +130,7 @@ dist/douyin.user.js        构建产物
 extension/                 冻结，仅回归沙箱
 ```
 
-下载点标准化：每个适配器通过 `downloadPoints` 声明支持的下载点（`kind`、`label`、`metaTags`、`sourceUrl`），`resolveDownload` 统一返回 `plan.js` 的标准计划 `{ type: "single" | "series" | "fmp4" | "hls", kind, ... }`；`work-info`、命名标签与设置面板只读取这些标准字段，不再写站点分支。
+下载点标准化：每个下载点配置包含 `type`（video/image/audio）、`page`（页面路径或匹配条件）、`dom.anchors`（锚点/挂载/位置/gate）、`resolve`（具体下载链接获取方法）、`metaTags`（可获取元数据列表）、`sourceUrl` 与可选 `stub`；`resolve` 统一返回 `standard/plan.js` 的标准计划 `{ type: "single" | "series" | "fmp4" | "hls", kind, ... }`。`core` 按下载点挂载 DOM 与取链，`work-info`、命名标签与设置面板只读取下载点标准字段。
 
 ### 3.3 存储与通信
 - 无持久化存储；候选仅内存 `Map<videoId, VideoItem>`。
@@ -335,7 +340,7 @@ flowchart TD
 - **依赖**：M2.1
 
 详细设计：
-- 数据流（blob 路径）：UI 选档 → 把 `adapter.resolveDownload(item, stream)` 包成 Promise → `download(planPromise, opts)` → `fetch(credentials)` → 流式读 → `Blob` → `<a download>` → 撤销 blob URL
+- 数据流（blob 路径）：UI 选档 → 把当前下载点的 `point.resolve(item, stream)` 包成 Promise → `download(planPromise, opts)` → `fetch(credentials)` → 流式读 → `Blob` → `<a download>` → 撤销 blob URL
 - 数据流（落盘路径，`opts.streamToDisk` 且 `showSaveFilePicker` 可用）：同一入口先同步调 `showSaveFilePicker({suggestedName})`（保住用户点击的激活态）→ `createWritable()` → 再 `await` 计划 Promise → `fetch` → 每块 `writable.write(value)` → `close()`
 - 接口：`download(planOrPromise, { streamToDisk?, suggestedName? }): Promise<boolean>`；`createDownloader({nativeFetch, toast})`
 - 数据结构：`DownloadPlan` 见 §2.1；`plan.filename` 可缺省（落盘路径用 `suggestedName`）
@@ -368,7 +373,7 @@ flowchart TD
 - **依赖**：M3.1
 
 详细设计：
-- 数据流：按钮 click → `openPopover(btn, item)` → 列 `streams` → click → `resolveDownload` + `download`
+- 数据流：按钮 click → `openPopover(btn, item)` → 列 `streams` → click → 当前下载点 `resolve` + `download`
 - 接口：`createMountButton(item, {onPick})`；`openPopover(anchorEl, item, onPick)`；`toast(msg)`
 - 数据结构：popover 为 `position:fixed`，`data-dl-pop` 标记
 - 算法与规则：`rect.right - 165` 且不小于 8；下方空间不足则向上翻转；`document.documentElement` 挂载
@@ -413,7 +418,7 @@ flowchart TD
 
 详细设计：
 - 数据流：`rawItem → parse → {videoId, title, author, streams, pageKind}`
-- 接口：`parse(raw): VideoItem|null`；`normalizeStreams(raw): Stream[]`；`resolveDownload(item, stream): DownloadPlan`
+- 接口：`parse(raw): VideoItem|null`；`normalizeStreams(raw): Stream[]`；下载点 `resolve(item, stream): DownloadPlan`
 - 数据结构：`VideoItem` / `DownloadPlan` 见 §2.1
 - 算法与规则：`videoId = String(raw.aweme_id)`；`title = raw.desc`；`author = raw.author.nickname`；`pageKind` 阶段 0 不设（卡片/详情由锚点规则判定）；`credentials: 'omit'`
 - 错误与边界：缺 `aweme_id` 或 `video` 返回 `null`；无直链返回 `streams: []`

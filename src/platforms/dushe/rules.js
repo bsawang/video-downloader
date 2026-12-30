@@ -28,17 +28,5 @@ export const dusheRules = {
   id: "dushe",
   // 只放这一个站点：其他站点还没验证过，不要扩大匹配范围
   matches: ["*://www.dushe03.com/*"],
-  anchors: [
-    {
-      selector: ".xgplayer",
-      idFrom: () => dusheVideoId(),
-      kind: "detail",
-      pageScope: /^\/play\//,
-      // 播放器盒子是 position:relative，按钮直接挂在里面
-      mount: ["self"],
-      // 底部是控制条，按钮放在控制条上方
-      pos: { right: 16, bottom: 64 },
-    },
-  ],
   fallback: { title: "当前视频", author: "", label: "当前清晰度" },
 };

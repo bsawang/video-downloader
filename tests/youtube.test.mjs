@@ -7,8 +7,8 @@ import {
   ytRules,
   ytVideoIdFromUrl,
 } from "../src/platforms/youtube/rules.js";
+import { youtubeAdapter } from "../src/platforms/youtube/adapter.js";
 import {
-  youtubeAdapter,
   ytBuildStreams,
   ytFetchPlayer,
   ytFilename,
@@ -17,7 +17,7 @@ import {
   ytRefresh,
   ytResolveDownload,
   ytStub,
-} from "../src/platforms/youtube/adapter.js";
+} from "../src/platforms/youtube/toolkit.js";
 import { createStore } from "../src/kernel/store.js";
 
 const ID = "dQw4w9WgXcQ";
@@ -631,20 +631,23 @@ test("ytRefresh 从地址栏取 id 补档，已有档位不再请求", async () 
 
 test("ytRules 播放页/Shorts 锚点与卡片锚点", () => {
   assert.deepEqual(ytRules.matches, ["*://www.youtube.com/*", "*://youtube.com/*"]);
-  const watch = ytRules.anchors.find((a) => a.selector === "#movie_player");
+  const points = youtubeAdapter.downloadPoints;
+  const watchPoint = points.find((p) => p.id === "video-watch");
+  const watch = watchPoint.dom.anchors.find((a) => a.selector === "#movie_player");
   assert.equal(watch.kind, "detail");
   assert.deepEqual(watch.pos, { top: 12, right: 12 });
-  assert.equal(watch.pageScope.test("/watch"), true);
-  assert.equal(watch.pageScope.test("/shorts/" + ID), false);
-  assert.equal(watch.pageScope.test("/results"), false);
-  const shorts = ytRules.anchors.find((a) => a.selector === "#shorts-player");
+  assert.equal(watchPoint.page.path.test("/watch"), true);
+  assert.equal(watchPoint.page.path.test("/shorts/" + ID), false);
+  assert.equal(watchPoint.page.path.test("/results"), false);
+  const shortsPoint = points.find((p) => p.id === "video-shorts");
+  const shorts = shortsPoint.dom.anchors.find((a) => a.selector === "#shorts-player");
   assert.equal(shorts.kind, "detail");
   assert.deepEqual(shorts.mount, ["self"]);
   // 顶部 12px 是站点控件（播放/静音/全屏），按钮下移到 70px 让开
   assert.deepEqual(shorts.pos, { top: 70, right: 12 });
-  assert.equal(shorts.pageScope.test("/shorts/" + ID), true);
-  assert.equal(shorts.pageScope.test("/watch"), false);
-  const card = ytRules.anchors.filter((a) => a.kind === "card");
+  assert.equal(shortsPoint.page.path.test("/shorts/" + ID), true);
+  assert.equal(shortsPoint.page.path.test("/watch"), false);
+  const card = points.find((p) => p.id === "video-card").dom.anchors.filter((a) => a.kind === "card");
   assert.deepEqual(
     card.map((a) => a.selector),
     ["yt-lockup-view-model", "ytm-shorts-lockup-view-model", "ytd-video-renderer", "ytd-compact-video-renderer", "ytd-reel-item-renderer"]
@@ -666,6 +669,6 @@ test("youtubeAdapter 走占位挂载 + 现取钩子，长文件落盘", () => {
   assert.deepEqual(youtubeAdapter.sources, []);
   assert.equal(youtubeAdapter.streamToDisk, true);
   assert.equal(typeof youtubeAdapter.loadItem, "function");
-  assert.equal(typeof youtubeAdapter.stub, "function");
-  assert.equal(typeof youtubeAdapter.resolveDownload, "function");
+  assert.ok(youtubeAdapter.downloadPoints.every((p) => typeof p.stub === "function"));
+  assert.ok(youtubeAdapter.downloadPoints.every((p) => typeof p.resolve === "function"));
 });

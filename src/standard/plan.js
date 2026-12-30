@@ -1,4 +1,4 @@
-// 标准下载计划契约：所有站点适配器都产出同一种判别联合，
+// 标准工具集：标准下载计划契约，所有下载点都产出同一种判别联合，
 // 下载器只按 type 分派，不再猜 plan.series / plan.merge 等隐式标记。
 export function singlePlan(plan) {
   const out = {
