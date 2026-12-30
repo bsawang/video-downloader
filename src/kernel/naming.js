@@ -31,21 +31,18 @@ export const NAMING_TAG_GROUPS = [
 
 const KNOWN_TAGS = new Set(NAMING_TAG_GROUPS.flatMap((g) => g.items.map((i) => i.tag)));
 
-// 可选标签随站点与类型变化：只列出该站点该类型实际能拿到的字段
-function tagAvailable(tag, site, kind) {
-  if (tag === "author") return site !== "dushe";
-  if (tag === "quality") return kind === "video";
-  if (tag === "published") return kind === "video" && site !== "dushe";
-  if (tag === "music") return kind === "audio" && site === "douyin";
-  return true;
-}
-
-export function namingTagGroups(site, kind) {
-  const s = normalizeSite(site);
+// 可选标签由各站点适配器声明的 metaTags（站点分析得到的各类型可用字段）决定；
+// date/seq 是下载时生成的通用字段，所有类型始终可用。
+export function namingTagGroups(metaTags, kind) {
   const k = normalizeKind(kind);
+  const hasCaps = !!metaTags && typeof metaTags === "object";
+  const allowed = hasCaps ? new Set(Array.isArray(metaTags[k]) ? metaTags[k] : []) : null;
   return NAMING_TAG_GROUPS.map((group) => ({
     ...group,
-    items: group.items.filter((item) => tagAvailable(item.tag, s, k)),
+    items: group.items.filter((item) => {
+      if (item.tag === "date" || item.tag === "seq") return true;
+      return allowed ? allowed.has(item.tag) : true;
+    }),
   })).filter((group) => group.items.length);
 }
 

@@ -468,6 +468,10 @@ export const youtubeAdapter = {
   parse: ytParse,
   normalizeStreams: ytNormalizeStreams,
   resolveDownload: ytResolveDownload,
+  // 站点分析：YouTube 当前只有视频下载点
+  metaTags: {
+    video: ["title", "author", "platform", "id", "quality", "kind", "published"],
+  },
   filename: ytFilename,
   refresh: ytRefresh,
   stub: ytStub,

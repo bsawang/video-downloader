@@ -56,6 +56,10 @@ export function dusheResolveDownload(item, stream) {
 export const dusheAdapter = {
   ...dusheRules,
   sources: [],
+  // 站点分析：毒舌电影只有视频下载点，且没有作者与发布时间
+  metaTags: {
+    video: ["title", "platform", "id", "quality", "kind"],
+  },
   // 详情页只挂一个占位条目，档位等点击时现取（见 loadItem）
   stub: (videoId) => ({ videoId, title: dusheTitle(), author: "", streams: [] }),
   loadItem: dusheLoadItem,

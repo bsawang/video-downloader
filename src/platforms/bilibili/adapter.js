@@ -299,6 +299,10 @@ export const bilibiliAdapter = {
   parse: biliParse,
   normalizeStreams: biliNormalizeStreams,
   resolveDownload: biliResolveDownload,
+  // 站点分析：B 站当前只有视频下载点
+  metaTags: {
+    video: ["title", "author", "platform", "id", "quality", "kind", "published"],
+  },
   filename: biliFilename,
   refresh: biliRefresh,
   stub: biliStub,

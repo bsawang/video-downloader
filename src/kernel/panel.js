@@ -74,9 +74,23 @@ button.act.ghost:hover{background:#374151;color:#f3f4f6}
 let settingsHost = null;
 let activeSite = "";
 let activeKind = "video";
+let activeMetaTags = null;
 
-export function setSettingsSite(site) {
-  activeSite = String(site || "");
+export function setSettingsAdapter(adapter) {
+  if (!adapter) return;
+  if (typeof adapter === "string") {
+    activeSite = adapter;
+    activeMetaTags = null;
+  } else {
+    activeSite = String(adapter.id || "");
+    activeMetaTags = adapter.metaTags || null;
+  }
+}
+
+function availableKinds() {
+  if (!activeMetaTags) return NAMING_KINDS;
+  const kinds = NAMING_KINDS.filter((k) => Array.isArray(activeMetaTags[k]) && activeMetaTags[k].length);
+  return kinds.length ? kinds : NAMING_KINDS;
 }
 
 const PREVIEW_KNOWN_TAGS = new Set(NAMING_TAG_GROUPS.flatMap((g) => g.items.map((i) => i.tag)));
@@ -137,7 +151,7 @@ function renderNamingPreview(root) {
     .map((name) => `<div class="file-line"><span class="dot"></span><code>${escapeHtml(name)}</code></div>`)
     .join("");
   const tokens = [...new Set([...formatter.matchAll(/\{([a-zA-Z0-9_]+)\}/g)].map((m) => m[1]))];
-  const available = new Set(namingTagGroups(activeSite, activeKind).flatMap((g) => g.items.map((i) => i.tag)));
+  const available = new Set(namingTagGroups(activeMetaTags, activeKind).flatMap((g) => g.items.map((i) => i.tag)));
   const unknown = tokens.filter((k) => !PREVIEW_KNOWN_TAGS.has(k));
   const unavailable = tokens.filter((k) => PREVIEW_KNOWN_TAGS.has(k) && !available.has(k));
   const notes = [];
@@ -173,7 +187,7 @@ function renderRows(root) {
 function renderTagMenu(root) {
   const menu = root.querySelector('[data-role="tag-menu"]');
   if (!menu) return;
-  menu.innerHTML = namingTagGroups(activeSite, activeKind)
+  menu.innerHTML = namingTagGroups(activeMetaTags, activeKind)
     .map(
       (g) => `
       <div class="tag-group">${g.group}</div>
@@ -197,12 +211,14 @@ function renderKind(root) {
   renderNamingPreview(root);
 }
 
-export function openSettings(site) {
-  if (site != null && site !== "") activeSite = String(site);
+export function openSettings(adapter) {
+  if (adapter != null && adapter !== "") setSettingsAdapter(adapter);
   if (settingsHost && settingsHost.isConnected) {
     renderKind(settingsHost.shadowRoot);
     return settingsHost;
   }
+  const kinds = availableKinds();
+  if (!kinds.includes(activeKind)) activeKind = kinds[0];
   const host = document.createElement("div");
   host.setAttribute("data-dl-settings", "1");
   host.style.cssText = "position:fixed;inset:0;z-index:2147483646;";
@@ -215,7 +231,7 @@ export function openSettings(site) {
         <div class="head"><h2>下载设置${siteLabel ? `<span class="site">${escapeHtml(siteLabel)}</span>` : ""}</h2><button class="close" data-act="close" title="关闭">✕</button></div>
         <div class="body">
           <div class="tabs">
-            ${NAMING_KINDS.map((kind) => `<button class="tab" data-kind="${kind}" type="button">${dirLabel(kind)}</button>`).join("")}
+            ${kinds.map((kind) => `<button class="tab" data-kind="${kind}" type="button">${dirLabel(kind)}</button>`).join("")}
           </div>
           <div class="section">
             <div class="section-title">命名格式</div>
@@ -348,8 +364,8 @@ const GEAR_SVG =
   `<path fill="#FF4700" fill-rule="evenodd" d="${LOGO_PATH}"/></svg>`;
 
 // 页内固定入口：贴右下角，圆形黑底斜向微渐变 + 橙色 V（描边只做深底分离，尽量浅）
-export function mountSettingsEntry(site) {
-  if (site) activeSite = String(site);
+export function mountSettingsEntry(adapter) {
+  setSettingsAdapter(adapter);
   if (document.querySelector("[data-dl-gear]")) return;
   const btn = document.createElement("button");
   btn.setAttribute("data-dl-gear", "1");
@@ -366,7 +382,7 @@ export function mountSettingsEntry(site) {
   btn.addEventListener("click", (e) => {
     e.preventDefault();
     e.stopPropagation();
-    openSettings(activeSite);
+    openSettings();
   });
   document.documentElement.appendChild(btn);
 }

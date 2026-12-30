@@ -165,6 +165,10 @@ export const xiaohongshuAdapter = {
   parse: xhsParse,
   normalizeStreams: xhsNormalizeStreams,
   resolveDownload: xhsResolveDownload,
+  // 站点分析：小红书当前只有视频笔记下载点
+  metaTags: {
+    video: ["title", "author", "platform", "id", "quality", "kind", "published"],
+  },
   filename: xhsFilename,
   refresh: xhsRefresh,
   stub: xhsStub,

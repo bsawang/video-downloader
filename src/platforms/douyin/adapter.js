@@ -184,6 +184,12 @@ export const douyinAdapter = {
   parse,
   normalizeStreams,
   resolveDownload,
+  // 站点分析：抖音各下载类型实际能拿到的命名元数据字段
+  metaTags: {
+    video: ["title", "author", "platform", "id", "quality", "kind", "published"],
+    image: ["title", "author", "platform", "id", "kind"],
+    audio: ["title", "author", "platform", "id", "kind", "music"],
+  },
   // 只有配乐/图文卡片需要占位条目：它们的档位不在仓库、也不在网络响应里
   stub: (videoId, el, rule) =>
     rule && rule.music ? musicItem(videoId, el) : rule && rule.note ? noteItem(videoId, el) : null,

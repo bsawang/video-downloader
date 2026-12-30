@@ -13,6 +13,11 @@ const naming = await import("../src/kernel/naming.js");
 const workInfo = await import("../src/kernel/work-info.js");
 const meta = await import("../src/kernel/media-meta.js");
 const { createDownloader } = await import("../src/kernel/download.js");
+const { douyinAdapter } = await import("../src/platforms/douyin/adapter.js");
+const { bilibiliAdapter } = await import("../src/platforms/bilibili/adapter.js");
+const { xiaohongshuAdapter } = await import("../src/platforms/xiaohongshu/adapter.js");
+const { youtubeAdapter } = await import("../src/platforms/youtube/adapter.js");
+const { dusheAdapter } = await import("../src/platforms/dushe/adapter.js");
 
 const enc = new TextEncoder();
 
@@ -124,12 +129,19 @@ test("命名设置：按站点与类型独立保存，空值回落默认，兼�
   assert.equal(settings.namingFormat("douyin", "video"), "VD_{date}_{seq}");
 });
 
-test("命名标签：可选通配符按站点与类型区分", () => {
-  const tags = (site, kind) => naming.namingTagGroups(site, kind).flatMap((g) => g.items.map((i) => i.tag));
+test("命名标签：可选通配符按站点与类型区分（由适配器 metaTags 声明）", () => {
+  const adapters = {
+    douyin: douyinAdapter,
+    bilibili: bilibiliAdapter,
+    xiaohongshu: xiaohongshuAdapter,
+    youtube: youtubeAdapter,
+    dushe: dusheAdapter,
+  };
+  const tags = (adapter, kind) => naming.namingTagGroups(adapter.metaTags, kind).flatMap((g) => g.items.map((i) => i.tag));
   const common = ["date", "seq", "title", "platform", "id", "kind"];
-  for (const site of ["douyin", "bilibili", "xiaohongshu", "youtube", "dushe"]) {
-    for (const kind of ["video", "image", "audio"]) {
-      const list = tags(site, kind);
+  for (const [site, adapter] of Object.entries(adapters)) {
+    for (const kind of Object.keys(adapter.metaTags)) {
+      const list = tags(adapter, kind);
       for (const tag of common) assert.ok(list.includes(tag), `${site}/${kind} 应包含 ${tag}`);
       assert.equal(list.includes("quality"), kind === "video", `${site}/${kind} quality`);
       assert.equal(list.includes("music"), site === "douyin" && kind === "audio", `${site}/${kind} music`);
@@ -137,10 +149,14 @@ test("命名标签：可选通配符按站点与类型区分", () => {
       assert.equal(list.includes("published"), kind === "video" && site !== "dushe", `${site}/${kind} published`);
     }
   }
-  assert.deepEqual(tags("douyin", "audio").filter((t) => ["quality", "published", "music"].includes(t)), ["music"]);
-  assert.ok(!tags("douyin", "image").includes("music"));
-  assert.ok(tags("douyin", "video").includes("published"));
-  assert.ok(!tags("dushe", "video").includes("author"));
+  assert.deepEqual(Object.keys(douyinAdapter.metaTags).sort(), ["audio", "image", "video"]);
+  for (const adapter of [bilibiliAdapter, xiaohongshuAdapter, youtubeAdapter, dusheAdapter]) {
+    assert.deepEqual(Object.keys(adapter.metaTags), ["video"]);
+  }
+  assert.deepEqual(tags(douyinAdapter, "audio").filter((t) => ["quality", "published", "music"].includes(t)), ["music"]);
+  assert.ok(!tags(douyinAdapter, "image").includes("music"));
+  assert.ok(tags(douyinAdapter, "video").includes("published"));
+  assert.ok(!tags(dusheAdapter, "video").includes("author"));
 });
 
 test("VD 命名：日期戳、批次名、扩展名与系列后缀", () => {

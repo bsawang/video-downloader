@@ -34,6 +34,15 @@
 | M10.3 | ✅ | 批次 8 |
 | M10.4 | ✅ | 批次 8 |
 
+## v0.16.8 ✅ {命名通配符改由站点适配器 metaTags 声明}
+- 反馈（用户）：「现在做站点分析的时候应该已经拿到了不同类型下载点可获取的元数据信息吧」
+- 实现：
+  - 各平台适配器新增 `metaTags`（站点分析得到的各下载类型可用命名字段）：抖音声明 video/image/audio 三类；B 站、小红书、YouTube 仅 video；毒舌电影仅 video 且不含 author/published
+  - `kernel/naming.js`：`namingTagGroups(metaTags, kind)` 直接按适配器声明过滤，删除硬编码站点规则；date/seq 作为下载时通用字段始终可用
+  - `kernel/panel.js`：设置面板接收适配器，类型 Tab 按 `metaTags` 声明的下载类型显示（抖音三类，其余站点仅视频），标签下拉与预览按当前适配器声明生成
+  - `kernel/core.js`：把 adapter 传给 `mountSettingsEntry`
+- 测试：`npm test` → **168 passed / 0 fail**（改为校验各适配器 metaTags 与标签矩阵）
+
 ## v0.16.7 ✅ {命名可选通配符按站点与类型区分}
 - 需求（用户）：「不同类型的命名可选通配符也根据站点和类型不同区分」
 - 实现：
