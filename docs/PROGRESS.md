@@ -42,6 +42,8 @@
   - `kernel/panel.js`：设置面板接收适配器，类型 Tab 按 `metaTags` 声明的下载类型显示（抖音三类，其余站点仅视频），标签下拉与预览按当前适配器声明生成
   - `kernel/core.js`：把 adapter 传给 `mountSettingsEntry`
 - 测试：`npm test` → **168 passed / 0 fail**（改为校验各适配器 metaTags 与标签矩阵）
+- 构建：`dist/douyin.user.js` **189 282 B**，`@version 0.16.8`；sha256 `4db0e2f2…cd53`
+- 发版：release v0.16.8 挂 `douyin.user.js`（189 282 B）+ `icon.png`（5 540 B）；`gh release view` 确认 latest 为 `v0.16.8`，资产 digest `sha256:4db0e2f2…cd53` 与本地全等
 
 ## v0.16.7 ✅ {命名可选通配符按站点与类型区分}
 - 需求（用户）：「不同类型的命名可选通配符也根据站点和类型不同区分」
