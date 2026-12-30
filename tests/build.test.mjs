@@ -24,6 +24,8 @@ test("构建产物包含 src 下每个模块，版本取自 package.json", () =>
   try {
     execFileSync(process.execPath, [path.join(ROOT, "tools", "build.mjs"), out], { cwd: ROOT });
     const code = readFileSync(out, "utf8");
+    // 单测直接 import 模块，抓不到拼接后的顶层重名/语法错误；这里对产物做一次语法检查
+    execFileSync(process.execPath, ["--check", out]);
     for (const rel of modules()) {
       assert.ok(code.includes("// ---- " + rel + " ----"), "漏拼 " + rel);
     }

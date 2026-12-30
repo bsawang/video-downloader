@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>下载设置 · 命名格式预览</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+    background: radial-gradient(1200px 600px at 50% 0%, #162033 0%, #0b1220 60%, #070b12 100%);
+    font: 13px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    color: #f3f4f6; padding: 24px;
+  }
+  .panel {
+    width: 420px; max-width: 100%; background: #1f2937; border: 1px solid #374151;
+    border-radius: 12px; box-shadow: 0 18px 60px rgba(0, 0, 0, .55); overflow: visible;
+  }
+  .head { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; border-bottom: 1px solid #374151; }
+  .head h2 { margin: 0; font-size: 14px; font-weight: 600; }
+  .close { background: none; border: none; color: #9ca3af; font-size: 16px; line-height: 1; padding: 2px 6px; border-radius: 6px; }
+  .body { padding: 6px 14px 12px; }
+  .section { padding: 10px 0 12px; border-bottom: 1px solid #2b3543; }
+  .section:last-of-type { border-bottom: none; padding-bottom: 2px; }
+  .section-title { display: flex; align-items: center; gap: 6px; margin: 0 0 8px; color: #9ca3af; font-size: 11px; letter-spacing: .04em; }
+  .section-title::before { content: ""; width: 3px; height: 11px; border-radius: 2px; background: #f97316; }
+  .row { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid #2b3543; }
+  .row:last-of-type { border-bottom: none; padding-bottom: 0; }
+  .row:first-of-type { padding-top: 0; }
+  .name { width: 34px; flex: none; color: #9ca3af; }
+  .path { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #6b7280; }
+  button.act { flex: none; background: #374151; color: #f3f4f6; border: none; border-radius: 6px; padding: 6px 10px; cursor: pointer; font-size: 12px; }
+  button.act:hover { background: #4b5563; }
+  button.act.ghost { background: none; color: #9ca3af; }
+  button.act.ghost:hover { background: #374151; color: #f3f4f6; }
+
+  .naming-wrap { position: relative; flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; }
+  .fmt {
+    flex: 1; min-width: 0; width: 100%; background: #111827; color: #f3f4f6;
+    border: 1px solid #374151; border-radius: 6px; padding: 6px 8px; font-size: 12px;
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace; outline: none;
+  }
+  .fmt:focus { border-color: #f97316; box-shadow: 0 0 0 2px rgba(249, 115, 22, .18); }
+  .tag-btn { flex: none; background: #374151; color: #f3f4f6; border: none; border-radius: 6px; padding: 6px 8px; cursor: pointer; font-size: 12px; white-space: nowrap; }
+  .tag-btn:hover { background: #4b5563; }
+  .tag-menu {
+    display: none; position: absolute; right: 0; top: calc(100% + 6px); z-index: 5; width: 250px;
+    background: #111827; border: 1px solid #374151; border-radius: 8px; box-shadow: 0 12px 32px rgba(0, 0, 0, .5);
+    padding: 6px; max-height: 300px; overflow: auto;
+  }
+  .tag-menu.open { display: block; }
+  .tag-group { padding: 4px 6px 2px; color: #6b7280; font-size: 11px; }
+  .tag-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; border: none; background: none; color: #e5e7eb; padding: 5px 6px; border-radius: 6px; cursor: pointer; font-size: 12px; text-align: left; }
+  .tag-item:hover { background: #1f2937; }
+  .tag-item code { color: #fdba74; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 11px; }
+  .tag-item span { color: #9ca3af; font-size: 11px; }
+
+  .preview-box { margin-top: 8px; background: #111827; border: 1px solid #2b3543; border-radius: 8px; padding: 10px 12px; }
+  .preview-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  .preview-title { color: #9ca3af; font-size: 12px; }
+  .samples { display: flex; gap: 4px; }
+  .sample { border: 1px solid transparent; background: none; color: #9ca3af; font-size: 11px; padding: 3px 8px; border-radius: 999px; cursor: pointer; }
+  .sample:hover { background: #1f2937; color: #e5e7eb; }
+  .sample.active { background: rgba(249, 115, 22, .14); border-color: rgba(249, 115, 22, .45); color: #fdba74; }
+  .file-line { display: flex; gap: 8px; align-items: baseline; padding: 3px 0; }
+  .file-line .dot { width: 5px; height: 5px; border-radius: 50%; background: #f97316; flex: none; transform: translateY(-1px); }
+  .file-line code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 12px; color: #f9fafb; word-break: break-all; }
+  .preview-note { margin-top: 8px; padding-top: 8px; border-top: 1px dashed #2b3543; color: #6b7280; font-size: 11px; line-height: 1.6; }
+  .warn { color: #fbbf24; }
+  .presets { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .preset { border: 1px solid #374151; background: none; color: #9ca3af; font-size: 11px; padding: 3px 8px; border-radius: 999px; cursor: pointer; }
+  .preset:hover { color: #f3f4f6; border-color: #4b5563; background: #273244; }
+  .tip { margin: 10px 0 0; font-size: 11px; line-height: 1.6; color: #9ca3af; }
+  .row .path { font-size: 12px; }
+  .mini-btn { background: none; border: none; color: #9ca3af; font-size: 11px; cursor: pointer; padding: 2px 4px; }
+  .mini-btn:hover { color: #f3f4f6; }
+</style>
+</head>
+<body>
+  <section class="panel" role="dialog" aria-label="下载设置">
+    <div class="head"><h2>下载设置</h2><span class="close">✕</span></div>
+    <div class="body">
+      <div class="section">
+        <div class="section-title">命名</div>
+        <div class="naming-wrap">
+          <input id="fmt" class="fmt" type="text" value="" placeholder="默认 VD_{date}_{seq}" spellcheck="false" autocomplete="off" aria-label="命名格式">
+          <button id="tagBtn" class="tag-btn" type="button">＋ 标签 ▾</button>
+          <div id="tagMenu" class="tag-menu" role="menu"></div>
+        </div>
+        <div class="preview-box">
+          <div class="preview-head">
+            <span class="preview-title">文件名预览</span>
+            <div class="samples">
+              <button class="sample active" data-sample="video">视频</button>
+              <button class="sample" data-sample="image">图文</button>
+              <button class="sample" data-sample="music">配乐</button>
+            </div>
+          </div>
+          <div id="files"></div>
+          <div id="note" class="preview-note"></div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-title">保存目录</div>
+        <div class="row"><span class="name">图片</span><span class="path">未设置 · 浏览器默认下载目录</span><button class="act">选择目录…</button></div>
+        <div class="row"><span class="name">视频</span><span class="path">未设置 · 浏览器默认下载目录</span><button class="act">选择目录…</button></div>
+      </div>
+    </div>
+  </section>
+
+<script>
+  const TAGS = [
+    { group: '批次', items: [
+      { tag: 'date', desc: '下载日期 20261221' },
+      { tag: 'seq', desc: '当日序号 001' },
+    ]},
+    { group: '作品', items: [
+      { tag: 'title', desc: '标题' },
+      { tag: 'author', desc: '作者' },
+      { tag: 'platform', desc: '来源平台' },
+      { tag: 'id', desc: '作品 ID' },
+      { tag: 'quality', desc: '清晰度' },
+      { tag: 'kind', desc: '类型' },
+      { tag: 'published', desc: '发布日期 20261220' },
+      { tag: 'music', desc: '配乐名' },
+    ]},
+  ];
+  const KNOWN = new Set(TAGS.flatMap(g => g.items.map(i => i.tag)));
+  const BASE = {
+    date: '20261221', seq: '001', platform: '抖音', id: '7600000000000000001',
+    quality: '1080p', kind: '视频', published: '20261220', music: '',
+    title: '一个非常非常长的视频标题用来测试文件名清洗效果', author: '作者甲',
+  };
+  const SAMPLES = {
+    video: { ext: '.mp4', vars: { ...BASE }, lines: 1 },
+    image: { ext: '.webp', vars: { ...BASE, kind: '图片', quality: '第 1 张' }, lines: 2 },
+    music: { ext: '.mp3', vars: { ...BASE, seq: '002', kind: '音频', title: '原声配乐', author: '歌手乙', quality: '原声音频' }, lines: 1 },
+  };
+
+  const fmtEl = document.getElementById('fmt');
+  const menuEl = document.getElementById('tagMenu');
+  const filesEl = document.getElementById('files');
+  const noteEl = document.getElementById('note');
+  let currentSample = 'video';
+
+  function renderMenu() {
+    menuEl.innerHTML = TAGS.map(g => `
+      <div class="tag-group">${g.group}</div>
+      ${g.items.map(i => `<button class="tag-item" type="button" data-tag="${i.tag}"><code>{${i.tag}}</code><span>${i.desc}</span></button>`).join('')}
+    `).join('');
+    menuEl.querySelectorAll('.tag-item').forEach(btn => {
+      btn.addEventListener('click', () => insertTag(btn.dataset.tag));
+    });
+  }
+
+  function insertTag(tag) {
+    const token = `{${tag}}`;
+    const start = fmtEl.selectionStart ?? fmtEl.value.length;
+    const end = fmtEl.selectionEnd ?? fmtEl.value.length;
+    fmtEl.value = fmtEl.value.slice(0, start) + token + fmtEl.value.slice(end);
+    const pos = start + token.length;
+    fmtEl.focus();
+    fmtEl.setSelectionRange(pos, pos);
+    menuEl.classList.remove('open');
+    renderPreview();
+  }
+
+  function sanitizeBase(raw) {
+    let out = raw.replace(/[\\/:*?"<>|\r\n]/g, '_');
+    out = out.replace(/_+/g, '_');
+    out = out.replace(/^[\s_.-]+|[\s_.-]+$/g, '');
+    if (out.length > 120) out = out.slice(0, 120).replace(/[\s_.-]+$/g, '');
+    return out;
+  }
+
+  function formatName(formatter, vars, ext) {
+    const unknown = [];
+    let out = formatter.replace(/\{([a-zA-Z0-9_]+)\}/g, (m, key) => {
+      if (!KNOWN.has(key)) { unknown.push(key); return m; }
+      return vars[key] ?? '';
+    });
+    // 空标签导致的分隔符塌缩
+    out = out.replace(/([_-])[_-]+/g, '$1').replace(/^[_\-\s]+|[_\-\s]+$/g, '');
+    out = sanitizeBase(out) || 'file';
+    return { name: out + ext, unknown };
+  }
+
+  function renderPreview() {
+    const formatter = fmtEl.value.trim() || 'VD_{date}_{seq}';
+    const sample = SAMPLES[currentSample];
+    const lines = [];
+    let unknown = [];
+    for (let i = 0; i < sample.lines; i++) {
+      const res = formatName(formatter, sample.vars, sample.ext);
+      unknown = res.unknown;
+      // 图文多文件由保存时自动编号，不属于采集命名字段
+      const name = sample.lines > 1 ? res.name.replace(/(\.[^.]+)$/, `_${String(i + 1).padStart(2, '0')}$1`) : res.name;
+      lines.push(name);
+    }
+    filesEl.innerHTML = lines.map(name => `<div class="file-line"><span class="dot"></span><code>${escapeHtml(name)}</code></div>`).join('');
+    const notes = [];
+    if (unknown.length) notes.push(`<span class="warn">未知标签 ${unknown.map(k => `{${k}}`).join('、')} 会原样保留</span>`);
+    if (sample.lines > 1) notes.push('图文多文件保存时自动追加 _01、_02… 编号，无需写进命名格式');
+    notes.push('扩展名自动补；非法字符替换为 _；连续分隔符会合并；空标签不留多余下划线');
+    noteEl.innerHTML = notes.join('<br>');
+  }
+
+  function escapeHtml(s) {
+    return s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  }
+
+  fmtEl.addEventListener('input', renderPreview);
+  document.getElementById('tagBtn').addEventListener('click', (e) => {
+    e.stopPropagation();
+    menuEl.classList.toggle('open');
+  });
+  menuEl.addEventListener('click', (e) => e.stopPropagation());
+  document.addEventListener('click', () => menuEl.classList.remove('open'));
+  document.querySelectorAll('.sample').forEach(btn => {
+    btn.addEventListener('click', () => {
+      currentSample = btn.dataset.sample;
+      document.querySelectorAll('.sample').forEach(b => b.classList.toggle('active', b === btn));
+      renderPreview();
+    });
+  });
+  renderMenu();
+  renderPreview();
+</script>
+</body>
+</html>

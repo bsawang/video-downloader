@@ -106,6 +106,7 @@ test("配乐下载按地址扩展名命名，凭据 omit", async () => {
   );
   assert.equal(plan.url, MUSIC_URL);
   assert.equal(plan.credentials, "omit");
+  assert.equal(plan.fileKind, "audio");
   assert.equal(plan.filename, "龙小旭_@龙小旭创作的原声.mp3");
 });
 

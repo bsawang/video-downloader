@@ -1,0 +1,3 @@
+[submodule "vendor/media-meta"]
+	path = vendor/media-meta
+	url = https://github.com/bsawang/media-meta.git

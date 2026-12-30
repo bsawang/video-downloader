@@ -1,6 +1,9 @@
 import { mergeFmp4Blobs } from "./merge.js";
 import { parsePlaylist } from "./hls.js";
-import { hasDir, grantDir, openDirWrite, saveDirBlob } from "./settings.js";
+import { hasDir, grantDir, openDirWrite, saveDirBlob, namingFormat } from "./settings.js";
+import { dateStamp, allocateBatch, extOf, formatBaseName, renamePlan } from "./naming.js";
+import { buildWorkPayload, workKind } from "./work-info.js";
+import { writeMeta, trailingMeta, detectFormat } from "./media-meta.js";
 
 // 内存回退上限：没有 OPFS 或没有保存对话框时，合并只能整份驻留内存
 const MERGE_MEMORY_LIMIT = 512 * 1024 * 1024;
@@ -64,6 +67,44 @@ export function createDownloader({ nativeFetch, toast, opfs }) {
     };
   }
 
+  function safeTrailing(fmt, payload) {
+    if (!payload) return null;
+    try {
+      return trailingMeta(fmt, payload);
+    } catch (e) {
+      toast("✗ 元数据写入失败，已保存原文件：" + (e && e.message ? e.message : e));
+      console.warn("[dl] 元数据写入失败：", e);
+      return null;
+    }
+  }
+
+  async function embedBlob(blob, payload, filename) {
+    if (!payload) return blob;
+    try {
+      const bytes = new Uint8Array(await blob.arrayBuffer());
+      const fmt = detectFormat(bytes);
+      if (!fmt) return blob;
+      const out = writeMeta(bytes, payload, { format: fmt });
+      return new Blob([out], { type: blob.type || "" });
+    } catch (e) {
+      toast("✗ 元数据写入失败，已保存原文件：" + (e && e.message ? e.message : e));
+      console.warn("[dl] 元数据写入失败：", filename, e);
+      return blob;
+    }
+  }
+
+  function payloadFor(opts, extra) {
+    if (!opts || !opts.meta || !opts.batch) return null;
+    return buildWorkPayload(opts.meta, opts.batch, { downloadedAt: opts.downloadedAt, ...(extra || {}) });
+  }
+
+  function appendFormatFor(name) {
+    const ext = extOf(name).toLowerCase();
+    if (ext === ".mp4" || ext === ".m4a" || ext === ".m4v" || ext === ".mov") return "isobmff";
+    if (ext === ".aac") return "aac";
+    return "";
+  }
+
   async function fetchToSink(part, sink, label) {
     const resp = await nativeFetch(part.url, {
       credentials: part.credentials || "omit",
@@ -125,7 +166,18 @@ export function createDownloader({ nativeFetch, toast, opfs }) {
 
   async function runSingle(plan, writable, opts = {}) {
     const kind = plan.fileKind || opts.fileKind || "video";
-    if (!writable) writable = await dirWritable(opts.dirKind, plan.filename || opts.suggestedName, opts.dirHandle);
+    const payload = payloadFor(opts);
+    const appendFmt = payload ? appendFormatFor(plan.filename || opts.suggestedName) : "";
+    // 图片/MP3 这类需要整文件重写的格式走内存，不能用目录流式写入
+    if (payload && !appendFmt && writable) {
+      try {
+        await writable.abort();
+      } catch (e) {}
+      writable = null;
+    }
+    if (!writable && (!payload || appendFmt)) {
+      writable = await dirWritable(opts.dirKind, plan.filename || opts.suggestedName, opts.dirHandle);
+    }
     const resp = await nativeFetch(plan.url, {
       credentials: plan.credentials || "omit",
       headers: plan.headers,
@@ -154,11 +206,21 @@ export function createDownloader({ nativeFetch, toast, opfs }) {
       return false;
     }
     if (writable) {
+      const tail = appendFmt ? safeTrailing(appendFmt, payload) : null;
+      if (tail) await writable.write(tail);
       await writable.close();
       toast("✓ 下载完成");
       return true;
     }
-    const blob = new Blob(chunks, { type: resp.headers.get("content-type") || "video/mp4" });
+    let blob = new Blob(chunks, { type: resp.headers.get("content-type") || "video/mp4" });
+    if (payload) {
+      if (appendFmt) {
+        const tail = safeTrailing(appendFmt, payload);
+        if (tail) blob = new Blob([blob, tail], { type: blob.type || "" });
+      } else {
+        blob = await embedBlob(blob, payload, plan.filename || opts.suggestedName);
+      }
+    }
     await saveBlob(blob, plan.filename || opts.suggestedName, { kind, handle: opts.dirHandle });
     toast("✓ 下载完成");
     return true;
@@ -215,6 +277,11 @@ export function createDownloader({ nativeFetch, toast, opfs }) {
       } catch (e) {
         e.mergeFailed = true;
         throw e;
+      }
+      const payload = payloadFor(opts);
+      if (payload) {
+        const tail = safeTrailing("isobmff", payload);
+        if (tail) await output.write(tail);
       }
       if (writable) {
         await writable.close();
@@ -333,6 +400,11 @@ export function createDownloader({ nativeFetch, toast, opfs }) {
       }
 
       await Promise.all([downloadParts(), writeParts()]);
+      const payload = payloadFor(opts);
+      if (payload) {
+        const tail = safeTrailing("ts", payload);
+        if (tail) await sink.write(tail);
+      }
       if (writable) {
         await writable.close();
       } else {
@@ -362,7 +434,9 @@ export function createDownloader({ nativeFetch, toast, opfs }) {
       try {
         const resp = await nativeFetch(part.url, { credentials: part.credentials || "omit" });
         if (!resp.ok) throw new Error("HTTP " + resp.status);
-        await saveBlob(await resp.blob(), part.filename, dir);
+        const payload = payloadFor(opts, { index: i + 1, total: files.length });
+        const out = await embedBlob(await resp.blob(), payload, part.filename);
+        await saveBlob(out, part.filename, dir);
         saved++;
         toast("已保存 " + saved + "/" + files.length);
       } catch (e) {
@@ -384,9 +458,21 @@ export function createDownloader({ nativeFetch, toast, opfs }) {
       if (dirHandle) dirKind = earlyKind;
       else toast("✗ 目录未授权，本次保存到浏览器默认下载目录");
     }
+    const meta = opts.meta || null;
+    const formatter = namingFormat();
+    let batch = null;
+    let downloadedAt = "";
+    // streamToDisk 走保存对话框时，点击激活期内就要给出建议文件名，所以先分配批次
+    if (meta && opts.streamToDisk) {
+      batch = await allocateBatch(dateStamp(), dirHandle);
+      downloadedAt = new Date().toISOString();
+    }
     if (!dirKind && opts.streamToDisk && typeof globalThis.showSaveFilePicker === "function") {
       try {
-        const pickerOpts = opts.suggestedName ? { suggestedName: opts.suggestedName } : {};
+        const base = opts.suggestedName || "";
+        const suggested =
+          meta && batch ? formatBaseName(formatter, meta, batch) + extOf(base) : base || undefined;
+        const pickerOpts = suggested ? { suggestedName: suggested } : {};
         const handle = await globalThis.showSaveFilePicker(pickerOpts);
         writable = await handle.createWritable();
       } catch (e) {
@@ -397,16 +483,21 @@ export function createDownloader({ nativeFetch, toast, opfs }) {
       }
     }
     try {
-      const plan = await planOrPromise;
+      let plan = await planOrPromise;
       if (!plan) return false;
-      const fileKind = plan.fileKind || earlyKind || "video";
+      const fileKind = plan.fileKind || earlyKind || (meta ? workKind(meta.item, meta.stream) : "") || "video";
       // 点击时还不知道类别的（例如图文），解析出计划后再补一次授权（此时通常仍在激活期内）
       if (!dirKind && hasDir(fileKind)) {
         dirHandle = await grantDir(fileKind);
         if (dirHandle) dirKind = fileKind;
         else if (fileKind !== earlyKind) toast("✗ 目录未授权，本次保存到浏览器默认下载目录");
       }
-      const ctx = { ...opts, fileKind, dirKind: dirKind || opts.dirKind, dirHandle };
+      if (meta && !batch) {
+        batch = await allocateBatch(dateStamp(), dirHandle);
+        downloadedAt = new Date().toISOString();
+      }
+      if (meta) plan = renamePlan(plan, batch, opts.suggestedName, meta, formatter);
+      const ctx = { ...opts, fileKind, dirKind: dirKind || opts.dirKind, dirHandle, meta, batch, downloadedAt };
       if (plan.series && Array.isArray(plan.files)) {
         return await runSeries(plan, ctx);
       }

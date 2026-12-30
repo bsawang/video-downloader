@@ -3,6 +3,7 @@ import { installNetworkHooks, scanSSR, scanPerformance, scanDomSources, debug } 
 import { scan, pickAnchor } from "./mount.js";
 import { createButton, toast, ensureHoverStyle } from "./ui.js";
 import { createDownloader } from "./download.js";
+import { workKind } from "./work-info.js";
 import { mountSettingsEntry } from "./panel.js";
 
 export function start(adapter) {
@@ -161,7 +162,12 @@ export function start(adapter) {
           // 同步进 download：picker 需要用户点击的激活态，异步解析只能包成 Promise 传进去
           const plan = Promise.resolve().then(() => adapter.resolveDownload(activeItem, stream));
           const name = adapter.filename ? adapter.filename(activeItem, stream) : undefined;
-          download(plan, { streamToDisk: !!adapter.streamToDisk, suggestedName: name });
+          download(plan, {
+            streamToDisk: !!adapter.streamToDisk,
+            fileKind: workKind(activeItem, stream),
+            suggestedName: name,
+            meta: { item: activeItem, stream, platform: adapter.id },
+          });
         },
       });
       if (rule.overlay) {

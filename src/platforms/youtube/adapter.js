@@ -201,10 +201,16 @@ export function ytParsePlayer(data, videoId) {
   const streams = ytBuildStreams(data);
   if (!streams.length) return null;
   const details = data.videoDetails || {};
+  const micro = (data.microformat && data.microformat.playerMicroformatRenderer) || {};
   return {
     videoId: String(details.videoId || videoId || ""),
     title: details.title || "",
     author: details.author || "",
+    authorId: String(details.channelId || ""),
+    desc: details.shortDescription || "",
+    publishedAt: micro.publishDate || micro.uploadDate || "",
+    durationSec: Number(details.lengthSeconds) || "",
+    tags: Array.isArray(details.keywords) ? details.keywords.map((k) => "#" + k) : [],
     streams,
   };
 }

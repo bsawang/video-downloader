@@ -1,4 +1,14 @@
-import { dirApiSupported, dirNames, dirLabel, pickDir, clearDir } from "./settings.js";
+import {
+  dirApiSupported,
+  dirNames,
+  dirLabel,
+  pickDir,
+  clearDir,
+  namingFormat,
+  setNamingFormat,
+  DEFAULT_NAMING_FORMAT,
+} from "./settings.js";
+import { NAMING_TAG_GROUPS, formatBaseName } from "./naming.js";
 
 // 设置面板：TM 在 @grant none 下没有原生菜单可用，界面只能自己画；
 // 用 Shadow DOM 隔离站点样式，避免被播放器/弹层的全局 CSS 污染。
@@ -6,32 +16,130 @@ const PANEL_CSS = `
 :host{all:initial}
 .mask{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;
   font:13px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;color:#f3f4f6}
-.panel{width:380px;max-width:calc(100vw - 32px);background:#1f2937;border:1px solid #374151;border-radius:12px;
-  box-shadow:0 12px 40px rgba(0,0,0,.55);overflow:hidden}
+.panel{width:420px;max-width:calc(100vw - 32px);max-height:calc(100vh - 32px);overflow:auto;background:#1f2937;border:1px solid #374151;border-radius:12px;
+  box-shadow:0 12px 40px rgba(0,0,0,.55)}
 .head{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-bottom:1px solid #374151}
 .head h2{margin:0;font-size:14px;font-weight:600}
 .close{background:none;border:none;color:#9ca3af;font-size:16px;line-height:1;cursor:pointer;padding:2px 6px;border-radius:6px}
 .close:hover{background:#374151;color:#f3f4f6}
-.body{padding:6px 14px 12px}
-.row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #2b3543}
-.row:last-of-type{border-bottom:none}
+.body{padding:4px 14px 12px}
+.section{padding:10px 0 12px;border-bottom:1px solid #2b3543}
+.section:last-of-type{border-bottom:none;padding-bottom:2px}
+.section-title{display:flex;align-items:center;gap:6px;margin:0 0 8px;color:#9ca3af;font-size:11px;letter-spacing:.04em}
+.section-title::before{content:"";width:3px;height:11px;border-radius:2px;background:#f97316}
+.row{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #2b3543}
+.row:first-of-type{padding-top:0}
+.row:last-of-type{border-bottom:none;padding-bottom:0}
 .name{width:34px;flex:none;color:#9ca3af}
-.path{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#e5e7eb}
+.path{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#e5e7eb;font-size:12px}
 .path.empty{color:#6b7280}
 button.act{flex:none;background:#374151;color:#f3f4f6;border:none;border-radius:6px;padding:6px 10px;cursor:pointer;font-size:12px}
 button.act:hover{background:#4b5563}
 button.act:disabled{opacity:.45;cursor:not-allowed}
 button.act.ghost{background:none;color:#9ca3af}
 button.act.ghost:hover{background:#374151;color:#f3f4f6}
+.naming-wrap{position:relative;display:flex;align-items:center;gap:6px}
+.fmt{flex:1;min-width:0;width:100%;background:#111827;color:#f3f4f6;border:1px solid #374151;border-radius:6px;padding:6px 8px;font-size:12px;
+  font-family:ui-monospace,SFMono-Regular,Consolas,monospace;outline:none}
+.fmt:focus{border-color:#f97316;box-shadow:0 0 0 2px rgba(249,115,22,.18)}
+.tag-btn{flex:none;background:#374151;color:#f3f4f6;border:none;border-radius:6px;padding:6px 8px;cursor:pointer;font-size:12px;white-space:nowrap}
+.tag-btn:hover{background:#4b5563}
+.tag-menu{display:none;position:absolute;right:0;top:calc(100% + 6px);z-index:5;width:250px;background:#111827;border:1px solid #374151;
+  border-radius:8px;box-shadow:0 12px 32px rgba(0,0,0,.5);padding:6px;max-height:300px;overflow:auto}
+.tag-menu.open{display:block}
+.tag-group{padding:4px 6px 2px;color:#6b7280;font-size:11px}
+.tag-item{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;border:none;background:none;color:#e5e7eb;
+  padding:5px 6px;border-radius:6px;cursor:pointer;font-size:12px;text-align:left}
+.tag-item:hover{background:#1f2937}
+.tag-item code{color:#fdba74;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:11px}
+.tag-item span{color:#9ca3af;font-size:11px}
+.preview-box{margin-top:8px;background:#111827;border:1px solid #2b3543;border-radius:8px;padding:10px 12px}
+.preview-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.preview-title{color:#9ca3af;font-size:12px}
+.samples{display:flex;gap:4px}
+.sample{border:1px solid transparent;background:none;color:#9ca3af;font-size:11px;padding:3px 8px;border-radius:999px;cursor:pointer}
+.sample:hover{background:#1f2937;color:#e5e7eb}
+.sample.active{background:rgba(249,115,22,.14);border-color:rgba(249,115,22,.45);color:#fdba74}
+.file-line{display:flex;gap:8px;align-items:baseline;padding:3px 0}
+.file-line .dot{width:5px;height:5px;border-radius:50%;background:#f97316;flex:none;transform:translateY(-1px)}
+.file-line code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12px;color:#f9fafb;word-break:break-all}
+.preview-note{margin-top:8px;padding-top:8px;border-top:1px dashed #2b3543;color:#6b7280;font-size:11px;line-height:1.6}
+.warn{color:#fbbf24}
 .tip{margin:10px 0 0;font-size:11px;line-height:1.6;color:#9ca3af}
 `;
 
 let settingsHost = null;
 
+const PREVIEW_KNOWN_TAGS = new Set(NAMING_TAG_GROUPS.flatMap((g) => g.items.map((i) => i.tag)));
+
+const PREVIEW_SAMPLES = {
+  video: {
+    ext: ".mp4",
+    lines: 1,
+    meta: {
+      item: {
+        videoId: "7600000000000000001",
+        title: "一个非常非常长的视频标题用来测试文件名清洗效果",
+        author: "作者甲",
+        publishedAt: "2026-12-20T10:00:00+08:00",
+      },
+      stream: { label: "1080p" },
+      platform: "douyin",
+    },
+    batch: { date: "20261221", seq: 1 },
+  },
+  image: {
+    ext: ".webp",
+    lines: 2,
+    meta: {
+      item: { videoId: "n1", title: "图文作品标题", author: "作者甲", images: ["a", "b"] },
+      stream: { kind: "all", label: "全部（2 张）" },
+      platform: "douyin",
+    },
+    batch: { date: "20261221", seq: 1 },
+  },
+  music: {
+    ext: ".mp3",
+    lines: 1,
+    meta: {
+      item: { videoId: "m1", title: "原声配乐", author: "歌手乙", music: true },
+      stream: { label: "原声音频" },
+      platform: "douyin",
+    },
+    batch: { date: "20261221", seq: 2 },
+  },
+};
+
+let previewSample = "video";
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+}
+
+function renderNamingPreview(root) {
+  const input = root.querySelector(".fmt");
+  const formatter = input.value.trim() || DEFAULT_NAMING_FORMAT;
+  const sample = PREVIEW_SAMPLES[previewSample] || PREVIEW_SAMPLES.video;
+  const lines = [];
+  for (let i = 0; i < sample.lines; i++) {
+    const base = formatBaseName(formatter, sample.meta, sample.batch);
+    lines.push(sample.lines > 1 ? base + "_" + String(i + 1).padStart(2, "0") + sample.ext : base + sample.ext);
+  }
+  root.querySelector(".files").innerHTML = lines
+    .map((name) => `<div class="file-line"><span class="dot"></span><code>${escapeHtml(name)}</code></div>`)
+    .join("");
+  const unknown = [...new Set([...formatter.matchAll(/\{([a-zA-Z0-9_]+)\}/g)].map((m) => m[1]).filter((k) => !PREVIEW_KNOWN_TAGS.has(k)))];
+  const notes = [];
+  if (unknown.length) notes.push(`<span class="warn">未知标签 ${unknown.map((k) => `{${k}}`).join("、")} 会原样保留</span>`);
+  if (sample.lines > 1) notes.push("图文多文件保存时自动追加 _01、_02… 编号，无需写进命名格式");
+  notes.push("扩展名自动补；非法字符替换为 _；连续分隔符会合并；空标签不留多余下划线");
+  root.querySelector(".preview-note").innerHTML = notes.join("<br>");
+}
+
 function renderRows(root) {
   const names = dirNames();
   const supported = dirApiSupported();
-  for (const kind of ["image", "video"]) {
+  for (const kind of ["image", "video", "audio"]) {
     const row = root.querySelector(`[data-row="${kind}"]`);
     if (!row) continue;
     const path = row.querySelector(".path");
@@ -44,7 +152,7 @@ function renderRows(root) {
     pick.textContent = name ? "更换…" : "选择目录…";
     clear.style.display = name ? "" : "none";
   }
-  root.querySelector(".tip").textContent = supported
+  root.querySelector('[data-tip="dirs"]').textContent = supported
     ? "首次选择后浏览器会要求一次目录授权；清除浏览器站点数据后需重选。未设置的类别落默认下载目录。"
     : "目录选择仅支持 Chrome / Edge 桌面版，其它浏览器只能使用默认下载目录。";
 }
@@ -58,42 +166,121 @@ export function openSettings() {
   host.setAttribute("data-dl-settings", "1");
   host.style.cssText = "position:fixed;inset:0;z-index:2147483646;";
   const root = host.attachShadow({ mode: "open" });
+  const tagMenuHtml = NAMING_TAG_GROUPS.map(
+    (g) => `
+      <div class="tag-group">${g.group}</div>
+      ${g.items
+        .map(
+          (item) =>
+            `<button class="tag-item" type="button" data-tag="${item.tag}"><code>{${item.tag}}</code><span>${item.label} · ${item.desc}</span></button>`
+        )
+        .join("")}`
+  ).join("");
   root.innerHTML = `
     <style>${PANEL_CSS}</style>
     <div class="mask">
       <section class="panel" role="dialog" aria-label="下载设置">
         <div class="head"><h2>下载设置</h2><button class="close" data-act="close" title="关闭">✕</button></div>
         <div class="body">
-          ${["image", "video"]
-            .map(
-              (kind) => `
-            <div class="row" data-row="${kind}">
-              <span class="name">${dirLabel(kind)}</span>
-              <span class="path"></span>
-              <button class="act" data-act="pick">选择目录…</button>
-              <button class="act ghost" data-act="clear">清除</button>
-            </div>`
-            )
-            .join("")}
-          <p class="tip"></p>
+          <div class="section">
+            <div class="section-title">命名</div>
+            <div class="naming-wrap">
+              <input class="fmt" data-act="naming" type="text" spellcheck="false" autocomplete="off" aria-label="命名格式" placeholder="默认 ${DEFAULT_NAMING_FORMAT}">
+              <button class="tag-btn" data-act="tag-toggle" type="button">＋ 标签 ▾</button>
+              <div class="tag-menu" data-role="tag-menu" role="menu">${tagMenuHtml}</div>
+            </div>
+            <div class="preview-box">
+              <div class="preview-head">
+                <span class="preview-title">文件名预览</span>
+                <div class="samples">
+                  <button class="sample" data-sample="video" type="button">视频</button>
+                  <button class="sample" data-sample="image" type="button">图文</button>
+                  <button class="sample" data-sample="music" type="button">配乐</button>
+                </div>
+              </div>
+              <div class="files"></div>
+              <div class="preview-note"></div>
+            </div>
+          </div>
+          <div class="section">
+            <div class="section-title">保存目录</div>
+            ${["image", "video", "audio"]
+              .map(
+                (kind) => `
+              <div class="row" data-row="${kind}">
+                <span class="name">${dirLabel(kind)}</span>
+                <span class="path"></span>
+                <button class="act" data-act="pick">选择目录…</button>
+                <button class="act ghost" data-act="clear">清除</button>
+              </div>`
+              )
+              .join("")}
+            <p class="tip" data-tip="dirs"></p>
+          </div>
         </div>
       </section>
     </div>`;
 
+  const input = root.querySelector(".fmt");
+  const menu = root.querySelector('[data-role="tag-menu"]');
+  const storedFormat = namingFormat();
+  input.value = storedFormat === DEFAULT_NAMING_FORMAT ? "" : storedFormat;
+  root.querySelectorAll(".sample").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.sample === previewSample);
+  });
+
+  const closeMenu = () => menu.classList.remove("open");
+  const onDocClick = () => closeMenu();
   const close = () => {
     host.remove();
     document.removeEventListener("keydown", onKey, true);
+    document.removeEventListener("click", onDocClick);
   };
   const onKey = (e) => {
     if (e.key === "Escape") close();
   };
   document.addEventListener("keydown", onKey, true);
+  document.addEventListener("click", onDocClick);
   root.querySelector(".mask").addEventListener("click", (e) => {
     if (e.target === e.currentTarget) close();
   });
   root.querySelectorAll('[data-act="close"]').forEach((b) => b.addEventListener("click", close));
 
-  for (const kind of ["image", "video"]) {
+  input.addEventListener("input", () => {
+    setNamingFormat(input.value);
+    renderNamingPreview(root);
+  });
+  input.addEventListener("blur", () => {
+    input.value = input.value.trim() ? namingFormat() : "";
+    renderNamingPreview(root);
+  });
+  root.querySelector('[data-act="tag-toggle"]').addEventListener("click", (e) => {
+    e.stopPropagation();
+    menu.classList.toggle("open");
+  });
+  menu.addEventListener("click", (e) => e.stopPropagation());
+  menu.querySelectorAll(".tag-item").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const token = `{${btn.dataset.tag}}`;
+      const start = input.selectionStart ?? input.value.length;
+      const end = input.selectionEnd ?? input.value.length;
+      input.value = input.value.slice(0, start) + token + input.value.slice(end);
+      const pos = start + token.length;
+      input.focus();
+      input.setSelectionRange(pos, pos);
+      closeMenu();
+      setNamingFormat(input.value);
+      renderNamingPreview(root);
+    });
+  });
+  root.querySelectorAll(".sample").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      previewSample = btn.dataset.sample;
+      root.querySelectorAll(".sample").forEach((b) => b.classList.toggle("active", b === btn));
+      renderNamingPreview(root);
+    });
+  });
+  for (const kind of ["image", "video", "audio"]) {
     const row = root.querySelector(`[data-row="${kind}"]`);
     row.querySelector('[data-act="pick"]').addEventListener("click", async () => {
       const btn = row.querySelector('[data-act="pick"]');
@@ -116,6 +303,7 @@ export function openSettings() {
   document.documentElement.appendChild(host);
   settingsHost = host;
   renderRows(root);
+  renderNamingPreview(root);
   return host;
 }
 

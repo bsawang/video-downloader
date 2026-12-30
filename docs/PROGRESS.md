@@ -34,6 +34,19 @@
 | M10.3 | ✅ | 批次 8 |
 | M10.4 | ✅ | 批次 8 |
 
+## v0.16.4 ✅ {VD 自定义命名、作品元数据内嵌与配乐目录}
+- 需求（用户）：① 新增命名方式设置（VD 日期+序号 / 自定义 formatter），作品标题过长不适合做文件名，需按文件名排序并在 FastViewer 中对照来源；② 下载时把作品信息内嵌进媒体文件；③ 配乐单独目录设置，并遵循自定义命名格式
+- 规范与子模块：`media-meta` 独立仓库（https://github.com/bsawang/media-meta）定义通用信封 + 自描述字段表（`fields: [{label,value,type,group}]`），支持 JPEG APP15 / PNG `vdLm` / WebP `VDLM` / ISOBMFF `uuid` box / ID3v2 `PRIV` / AAC 尾块 / TS 私有 PID；video-downloader 以 submodule 引入 `vendor/media-meta`（c4ab53b）
+- 实现：
+  - `kernel/settings.js`：`namingFormat()` / `setNamingFormat()`（默认 `VD_{date}_{seq}`，兼容旧 `vd`/`legacy`）；新增配乐目录 `audio`；命名格式与当日序号通过 `localStorage` + 父域 Cookie 共享，www 与 creator 子域互通
+  - `kernel/naming.js`：自定义 formatter 标签解析（`{date}/{seq}/{title}/{author}/{platform}/{id}/{quality}/{kind}/{published}/{music}`）、非法字符清理、VD 批次序号（目录扫描 + localStorage 兜底）
+  - `kernel/work-info.js`：标准字段表输出（标题/作者/文案/标签/配乐/发布时间/时长/来源平台/作者 ID/作品 ID/来源地址/分P/清晰度/类型/下载时间/批次），各平台补齐可得字段
+  - `kernel/download.js`：按当前格式命名并内嵌元数据；配乐计划带 `fileKind: audio` 走配乐目录；写入失败回落原文件并提示
+  - `kernel/panel.js`：设置面板分「命名」（输入框 + `＋ 标签 ▾` 插入 + 实时预览）与「保存目录」（图片/视频/配乐）两区
+  - `tools/build.mjs`：构建时从 submodule 内联 media-meta（仅解构使用到的符号，避免与 `merge.js` 的 `fourcc` 冲突），并支持多行 import 剥离
+- 测试：`npm test` → **166 passed / 0 fail**（新增命名、字段表、内嵌写入、配乐命名、跨子域共享、构建语法校验等）
+- 构建：`dist/douyin.user.js` **185 200 B**，`@version 0.16.4`；sha256 `0a8e05ab…3356a`
+
 ## v0.16.3 ✅ {修复图文下载落不进图片目录：文件名含换行}
 - 反馈（用户）：Chrome 升级后「首次点击弹了目录授权、同意了，但仍存到默认位置」；随后补充「视频没问题，图片不对」
 - 根因（真页 CDP 实录，Chrome 159）：图文长文案标题里带 `\n`，`FileSystemDirectoryHandle.getFileHandle` 抛

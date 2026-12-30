@@ -20,6 +20,10 @@ export function readBiliPage(loc = globalThis.location) {
     page: p,
     title: vd.title || "",
     author: (vd.owner && vd.owner.name) || "",
+    authorId: String((vd.owner && vd.owner.mid) || ""),
+    desc: vd.desc || "",
+    publishedAt: vd.pubdate ? new Date(Number(vd.pubdate) * 1000).toISOString() : "",
+    durationSec: Number(vd.duration) || "",
     part: (page && page.part) || "",
     pageCount: pages.length || 1,
   };

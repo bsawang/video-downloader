@@ -27,10 +27,21 @@ function parse(raw) {
   if (!raw || !raw.aweme_id) return null;
   const streams = normalizeStreams(raw);
   if (!streams.length) return null;
+  const tags = Array.isArray(raw.text_extra)
+    ? raw.text_extra
+        .map((t) => t && (t.hashtag_name || t.hashtagName))
+        .filter(Boolean)
+        .map((n) => "#" + n)
+    : [];
+  const created = Number(raw.create_time) > 0 ? new Date(Number(raw.create_time) * 1000).toISOString() : "";
   return {
     videoId: String(raw.aweme_id),
     title: raw.desc || "",
     author: (raw.author && raw.author.nickname) || "",
+    desc: raw.desc || "",
+    authorId: String((raw.author && (raw.author.uid || raw.author.sec_uid)) || ""),
+    publishedAt: created,
+    tags,
     streams,
   };
 }
@@ -41,6 +52,7 @@ function resolveDownload(item, stream) {
     return Promise.resolve(musicExt(stream.url)).then((ext) => ({
       url: stream.url,
       credentials: "omit",
+      fileKind: "audio",
       filename: sanitizeName((item.author ? item.author + "_" : "") + (item.title || "配乐")) + "." + ext,
     }));
   }

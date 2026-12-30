@@ -84,10 +84,22 @@ export function xhsNoteToItem(note, fallbackId) {
   if (!xhsIsVideoNote(note)) return null;
   const streams = xhsBuildStreams(note.video);
   if (!streams.length) return null;
+  const rawTime = Number(note.time);
+  const ms = rawTime > 0 ? (rawTime < 1e12 ? rawTime * 1000 : rawTime) : 0;
+  const publishedAt = ms > 0 ? new Date(ms).toISOString() : "";
+  const tags = Array.isArray(note.tagList)
+    ? note.tagList.map((t) => (typeof t === "string" ? t : t && t.name)).filter(Boolean).map((n) => "#" + n)
+    : [];
+  const fullTitle = String(note.title || note.desc || "");
   return {
     videoId: String(note.noteId || fallbackId || ""),
-    title: String(note.title || note.desc || "").slice(0, 80),
+    title: fullTitle.slice(0, 80),
+    fullTitle,
     author: (note.user && note.user.nickname) || "",
+    authorId: String((note.user && (note.user.userId || note.user.id)) || ""),
+    desc: String(note.desc || ""),
+    publishedAt,
+    tags,
     streams,
   };
 }

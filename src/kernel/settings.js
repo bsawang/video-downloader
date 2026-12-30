@@ -5,7 +5,95 @@
 const SETTINGS_DB = "dl-settings";
 const SETTINGS_STORE = "dirs";
 const SETTINGS_KEY = "dl:dirs";
-const DIR_LABELS = { image: "图片", video: "视频" };
+const DIR_LABELS = { image: "图片", video: "视频", audio: "配乐" };
+const NAMING_KEY = "dl:naming";
+export const DEFAULT_NAMING_FORMAT = "VD_{date}_{seq}";
+const LEGACY_NAMING_FORMAT = "{author}_{title}_{quality}";
+
+// 同一产品常拆在多个子域（www.douyin.com 与 creator.douyin.com），localStorage 按 origin 隔离：
+// 在 www 上设的命名格式，到 creator 配乐面板读不到就退回默认值。轻量设置额外写一份父域 Cookie，
+// 让同一父域下的子域都能读到同一份配置（文件目录句柄是 origin 绑定的，只能各子域分别选）。
+const COOKIE_MAX_AGE = 365 * 24 * 60 * 60;
+const COOKIE_PREFIX = "dlkv_";
+
+function rootDomain() {
+  const host = String((globalThis.location && globalThis.location.hostname) || "").toLowerCase();
+  if (!host || host === "localhost" || /^[\d.]+$/.test(host)) return "";
+  const parts = host.split(".");
+  return parts.length >= 2 ? parts.slice(-2).join(".") : "";
+}
+
+// Cookie 名不能用分隔符（":" 等），拼一个稳定且合法的名字
+function cookieName(key) {
+  return COOKIE_PREFIX + String(key).replace(/[^A-Za-z0-9_.-]/g, "_");
+}
+
+function readCookie(name) {
+  let raw = "";
+  try {
+    raw = String((globalThis.document && globalThis.document.cookie) || "");
+  } catch (e) {
+    return null;
+  }
+  for (const part of raw.split(";")) {
+    const i = part.indexOf("=");
+    if (i < 0) continue;
+    if (part.slice(0, i).trim() !== name) continue;
+    try {
+      return decodeURIComponent(part.slice(i + 1).trim());
+    } catch (e) {
+      return null;
+    }
+  }
+  return null;
+}
+
+function writeCookie(name, value, maxAge) {
+  if (!globalThis.document) return;
+  const attrs = ["path=/", "SameSite=Lax"];
+  const domain = rootDomain();
+  if (domain) attrs.push("domain=." + domain);
+  const body =
+    value == null
+      ? name + "=; Max-Age=0; " + attrs.join("; ")
+      : name + "=" + encodeURIComponent(String(value)) + "; Max-Age=" + (maxAge || COOKIE_MAX_AGE) + "; " + attrs.join("; ");
+  try {
+    globalThis.document.cookie = body;
+  } catch (e) {}
+}
+
+// 跨子域读：父域 Cookie 优先（另一子域可能刚改过），没有就退回本 origin 的 localStorage
+export function sharedGet(key) {
+  const fromCookie = readCookie(cookieName(key));
+  if (fromCookie != null && fromCookie !== "") return fromCookie;
+  try {
+    return localStorage.getItem(key);
+  } catch (e) {
+    return null;
+  }
+}
+
+export function sharedSet(key, value, maxAge) {
+  try {
+    if (value == null || value === "") localStorage.removeItem(key);
+    else localStorage.setItem(key, String(value));
+  } catch (e) {}
+  writeCookie(cookieName(key), value == null || value === "" ? null : value, maxAge);
+}
+
+// 命名格式：用户自定义的 {tag} 模板；兼容旧版本存的 "vd" / "legacy" 取值
+export function namingFormat() {
+  const v = sharedGet(NAMING_KEY);
+  if (!v || v === "vd") return DEFAULT_NAMING_FORMAT;
+  if (v === "legacy") return LEGACY_NAMING_FORMAT;
+  return v;
+}
+
+export function setNamingFormat(format) {
+  const next = String(format == null ? "" : format).trim() || DEFAULT_NAMING_FORMAT;
+  sharedSet(NAMING_KEY, next);
+  return next;
+}
 
 function settingsDb() {
   // 隐私模式/嵌入上下文可能没有 IndexedDB：直接拒绝，由调用方退回默认下载目录

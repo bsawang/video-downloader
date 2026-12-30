@@ -96,7 +96,7 @@ export function biliParsePlayurl(data, meta, dashData) {
   const streams = buildBiliStreams(data);
   const extra = dashData ? buildBiliDashStreams(data, dashData) : [];
   if (!streams.length && !extra.length) return null;
-  return {
+  const item = {
     videoId: String(meta.videoId || meta.cid),
     title: meta.title || "",
     author: meta.author || "",
@@ -107,6 +107,11 @@ export function biliParsePlayurl(data, meta, dashData) {
     part: meta.part || "",
     streams: sortStreams([...streams, ...extra]),
   };
+  if (meta.authorId) item.authorId = String(meta.authorId);
+  if (meta.desc) item.desc = meta.desc;
+  if (meta.publishedAt) item.publishedAt = meta.publishedAt;
+  if (meta.durationSec) item.durationSec = meta.durationSec;
+  return item;
 }
 
 export function biliFilename(item, stream) {
@@ -198,6 +203,10 @@ export async function biliLoadCard(bvid, store) {
       part: "",
       title: data.title || "",
       author: (data.owner && data.owner.name) || "",
+      authorId: String((data.owner && data.owner.mid) || ""),
+      desc: data.desc || "",
+      publishedAt: data.pubdate ? new Date(Number(data.pubdate) * 1000).toISOString() : "",
+      durationSec: Number(data.duration) || "",
     };
     const [durlJson, dashJson] = await Promise.all([
       fetch(biliPlayurlUrl(meta, 127), { credentials: "include" })

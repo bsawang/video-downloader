@@ -23,6 +23,9 @@ const ORDER = [
   "kernel/extract.js",
   "kernel/store.js",
   "kernel/settings.js",
+  "kernel/media-meta.js",
+  "kernel/work-info.js",
+  "kernel/naming.js",
   "kernel/hook.js",
   "kernel/mount.js",
   "kernel/ui.js",
@@ -46,11 +49,80 @@ const ORDER = [
 
 const DECL = /^(?:const|let|var|function|class)\s+([A-Za-z_$][\w$]*)/;
 
+// media-meta 是独立 submodule（vendor/media-meta），单文件构建时把它的源码内联成一个 IIFE，
+// 避免内部工具函数与主脚本重名；kernel/media-meta.js 在 Node 侧只是 ESM re-export。
+const MEDIA_META_SRC = path.join(ROOT, "vendor", "media-meta", "src");
+// 只把下载端实际用到的符号解构到顶层，避免与主脚本已有函数重名（如 fourcc / concatBytes）
+const MEDIA_META_USED = ["detectFormat", "writeMeta", "trailingMeta"];
+const MEDIA_META_ORDER = [
+  "util.js",
+  "core.js",
+  "carriers/jpeg.js",
+  "carriers/png.js",
+  "carriers/webp.js",
+  "carriers/isobmff.js",
+  "carriers/id3.js",
+  "carriers/aac.js",
+  "carriers/ts.js",
+  "index.js",
+];
+
+function inlineMediaMeta() {
+  const names = new Set();
+  const chunks = [];
+  for (const rel of MEDIA_META_ORDER) {
+    const source = readFileSync(path.join(MEDIA_META_SRC, rel), "utf8").replace(/\r\n/g, "\n");
+    for (const m of source.matchAll(/^export\s+(?:function|const|let|var|class)\s+([A-Za-z_$][\w$]*)/gm)) {
+      names.add(m[1]);
+    }
+    const lines = source.split("\n");
+    const out = [];
+    let inBlock = false;
+    for (const line of lines) {
+      if (inBlock) {
+        if (/^\s*\}\s*;?\s*$/.test(line)) inBlock = false;
+        continue;
+      }
+      if (/^\s*import\s/.test(line)) continue;
+      if (/^\s*export\s*\{/.test(line)) {
+        if (!/\}\s*;?\s*$/.test(line)) inBlock = true;
+        continue;
+      }
+      out.push(line.replace(/^(\s*)export\s+/, "$1"));
+    }
+    chunks.push(out.join("\n").trim());
+  }
+  const list = [...names];
+  for (const name of MEDIA_META_USED) {
+    if (!names.has(name)) throw new Error(`media-meta 缺少导出 ${name}`);
+  }
+  const body = chunks.join("\n\n").split("\n").map((line) => "  " + line).join("\n");
+  return [
+    `// 内联自 vendor/media-meta submodule（${MEDIA_META_ORDER.length} 个源文件）`,
+    `const { ${MEDIA_META_USED.join(", ")} } = (function () {`,
+    '  "use strict";',
+    body,
+    "",
+    `  return { ${list.join(", ")} };`,
+    "})();",
+  ].join("\n");
+}
+
 function stripModuleSyntax(source, file) {
   const lines = source.split("\n");
   const out = [];
+  let inImport = false;
   for (const line of lines) {
-    if (/^\s*import\s/.test(line)) continue;
+    if (inImport) {
+      if (/\bfrom\s+["'][^"']+["']\s*;?\s*$/.test(line)) inImport = false;
+      continue;
+    }
+    if (/^\s*import\s/.test(line)) {
+      // 单行 import 直接跳过；多行 import 继续吞掉直到 from "..." 结尾
+      const single = /\bfrom\s+["'][^"']+["']\s*;?\s*$/.test(line) || /^\s*import\s+["'][^"']+["']\s*;?\s*$/.test(line);
+      if (!single) inImport = true;
+      continue;
+    }
     if (/^\s*export\s*\{/.test(line)) throw new Error(`${file}: 不支持 export {} 形式`);
     out.push(line.replace(/^(\s*)export\s+/, "$1"));
   }
@@ -63,8 +135,10 @@ export function build() {
   const declared = new Map();
 
   for (const rel of ORDER) {
-    const file = path.join(ROOT, "src", rel);
-    const code = stripModuleSyntax(readFileSync(file, "utf8"), rel);
+    const code =
+      rel === "kernel/media-meta.js"
+        ? inlineMediaMeta()
+        : stripModuleSyntax(readFileSync(path.join(ROOT, "src", rel), "utf8"), rel);
     for (const line of code.split("\n")) {
       const m = line.match(DECL);
       if (!m) continue;
