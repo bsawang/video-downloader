@@ -9,7 +9,7 @@ import {
   DEFAULT_NAMING_FORMAT,
   NAMING_KINDS,
 } from "./settings.js";
-import { NAMING_TAG_GROUPS, formatBaseName } from "./naming.js";
+import { NAMING_TAG_GROUPS, namingTagGroups, formatBaseName } from "./naming.js";
 import { platformLabel } from "./work-info.js";
 
 // 设置面板：TM 在 @grant none 下没有原生菜单可用，界面只能自己画；
@@ -136,9 +136,13 @@ function renderNamingPreview(root) {
   root.querySelector(".files").innerHTML = lines
     .map((name) => `<div class="file-line"><span class="dot"></span><code>${escapeHtml(name)}</code></div>`)
     .join("");
-  const unknown = [...new Set([...formatter.matchAll(/\{([a-zA-Z0-9_]+)\}/g)].map((m) => m[1]).filter((k) => !PREVIEW_KNOWN_TAGS.has(k)))];
+  const tokens = [...new Set([...formatter.matchAll(/\{([a-zA-Z0-9_]+)\}/g)].map((m) => m[1]))];
+  const available = new Set(namingTagGroups(activeSite, activeKind).flatMap((g) => g.items.map((i) => i.tag)));
+  const unknown = tokens.filter((k) => !PREVIEW_KNOWN_TAGS.has(k));
+  const unavailable = tokens.filter((k) => PREVIEW_KNOWN_TAGS.has(k) && !available.has(k));
   const notes = [];
   if (unknown.length) notes.push(`<span class="warn">未知标签 ${unknown.map((k) => `{${k}}`).join("、")} 会原样保留</span>`);
+  if (unavailable.length) notes.push(`<span class="warn">当前站点/类型不提供 ${unavailable.map((k) => `{${k}}`).join("、")}</span>`);
   if (sample.lines > 1) notes.push("图文多文件保存时自动追加 _01、_02… 编号，无需写进命名格式");
   notes.push("扩展名自动补；非法字符替换为 _；连续分隔符会合并；空标签不留多余下划线");
   root.querySelector(".preview-note").innerHTML = notes.join("<br>");
@@ -166,11 +170,29 @@ function renderRows(root) {
     : "目录选择仅支持 Chrome / Edge 桌面版，其它浏览器只能使用默认下载目录。";
 }
 
+function renderTagMenu(root) {
+  const menu = root.querySelector('[data-role="tag-menu"]');
+  if (!menu) return;
+  menu.innerHTML = namingTagGroups(activeSite, activeKind)
+    .map(
+      (g) => `
+      <div class="tag-group">${g.group}</div>
+      ${g.items
+        .map(
+          (item) =>
+            `<button class="tag-item" type="button" data-tag="${item.tag}"><code>{${item.tag}}</code><span>${item.label} · ${item.desc}</span></button>`
+        )
+        .join("")}`
+    )
+    .join("");
+}
+
 function renderKind(root) {
   root.querySelectorAll(".tab").forEach((btn) => btn.classList.toggle("active", btn.dataset.kind === activeKind));
   const input = root.querySelector(".fmt");
   const stored = namingFormat(activeSite, activeKind);
   input.value = stored === DEFAULT_NAMING_FORMAT ? "" : stored;
+  renderTagMenu(root);
   renderRows(root);
   renderNamingPreview(root);
 }
@@ -185,16 +207,6 @@ export function openSettings(site) {
   host.setAttribute("data-dl-settings", "1");
   host.style.cssText = "position:fixed;inset:0;z-index:2147483646;";
   const root = host.attachShadow({ mode: "open" });
-  const tagMenuHtml = NAMING_TAG_GROUPS.map(
-    (g) => `
-      <div class="tag-group">${g.group}</div>
-      ${g.items
-        .map(
-          (item) =>
-            `<button class="tag-item" type="button" data-tag="${item.tag}"><code>{${item.tag}}</code><span>${item.label} · ${item.desc}</span></button>`
-        )
-        .join("")}`
-  ).join("");
   const siteLabel = activeSite ? platformLabel(activeSite) : "";
   root.innerHTML = `
     <style>${PANEL_CSS}</style>
@@ -210,7 +222,7 @@ export function openSettings(site) {
             <div class="naming-wrap">
               <input class="fmt" data-act="naming" type="text" spellcheck="false" autocomplete="off" aria-label="命名格式" placeholder="默认 ${DEFAULT_NAMING_FORMAT}">
               <button class="tag-btn" data-act="tag-toggle" type="button">＋ 标签 ▾</button>
-              <div class="tag-menu" data-role="tag-menu" role="menu">${tagMenuHtml}</div>
+              <div class="tag-menu" data-role="tag-menu" role="menu"></div>
             </div>
             <div class="preview-box">
               <div class="preview-head"><span class="preview-title">文件名预览</span></div>
@@ -264,20 +276,20 @@ export function openSettings(site) {
     e.stopPropagation();
     menu.classList.toggle("open");
   });
-  menu.addEventListener("click", (e) => e.stopPropagation());
-  menu.querySelectorAll(".tag-item").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const token = `{${btn.dataset.tag}}`;
-      const start = input.selectionStart ?? input.value.length;
-      const end = input.selectionEnd ?? input.value.length;
-      input.value = input.value.slice(0, start) + token + input.value.slice(end);
-      const pos = start + token.length;
-      input.focus();
-      input.setSelectionRange(pos, pos);
-      closeMenu();
-      setNamingFormat(activeSite, activeKind, input.value);
-      renderNamingPreview(root);
-    });
+  menu.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const btn = e.target && e.target.closest ? e.target.closest(".tag-item") : null;
+    if (!btn) return;
+    const token = `{${btn.dataset.tag}}`;
+    const start = input.selectionStart ?? input.value.length;
+    const end = input.selectionEnd ?? input.value.length;
+    input.value = input.value.slice(0, start) + token + input.value.slice(end);
+    const pos = start + token.length;
+    input.focus();
+    input.setSelectionRange(pos, pos);
+    closeMenu();
+    setNamingFormat(activeSite, activeKind, input.value);
+    renderNamingPreview(root);
   });
   root.querySelectorAll(".tab").forEach((btn) => {
     btn.addEventListener("click", () => {

@@ -124,6 +124,25 @@ test("命名设置：按站点与类型独立保存，空值回落默认，兼�
   assert.equal(settings.namingFormat("douyin", "video"), "VD_{date}_{seq}");
 });
 
+test("命名标签：可选通配符按站点与类型区分", () => {
+  const tags = (site, kind) => naming.namingTagGroups(site, kind).flatMap((g) => g.items.map((i) => i.tag));
+  const common = ["date", "seq", "title", "platform", "id", "kind"];
+  for (const site of ["douyin", "bilibili", "xiaohongshu", "youtube", "dushe"]) {
+    for (const kind of ["video", "image", "audio"]) {
+      const list = tags(site, kind);
+      for (const tag of common) assert.ok(list.includes(tag), `${site}/${kind} 应包含 ${tag}`);
+      assert.equal(list.includes("quality"), kind === "video", `${site}/${kind} quality`);
+      assert.equal(list.includes("music"), site === "douyin" && kind === "audio", `${site}/${kind} music`);
+      assert.equal(list.includes("author"), site !== "dushe", `${site}/${kind} author`);
+      assert.equal(list.includes("published"), kind === "video" && site !== "dushe", `${site}/${kind} published`);
+    }
+  }
+  assert.deepEqual(tags("douyin", "audio").filter((t) => ["quality", "published", "music"].includes(t)), ["music"]);
+  assert.ok(!tags("douyin", "image").includes("music"));
+  assert.ok(tags("douyin", "video").includes("published"));
+  assert.ok(!tags("dushe", "video").includes("author"));
+});
+
 test("VD 命名：日期戳、批次名、扩展名与系列后缀", () => {
   mem.clear();
   settings.setNamingFormat("douyin", "video", "VD_{date}_{seq}");

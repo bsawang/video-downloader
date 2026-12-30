@@ -31,6 +31,24 @@ export const NAMING_TAG_GROUPS = [
 
 const KNOWN_TAGS = new Set(NAMING_TAG_GROUPS.flatMap((g) => g.items.map((i) => i.tag)));
 
+// 可选标签随站点与类型变化：只列出该站点该类型实际能拿到的字段
+function tagAvailable(tag, site, kind) {
+  if (tag === "author") return site !== "dushe";
+  if (tag === "quality") return kind === "video";
+  if (tag === "published") return kind === "video" && site !== "dushe";
+  if (tag === "music") return kind === "audio" && site === "douyin";
+  return true;
+}
+
+export function namingTagGroups(site, kind) {
+  const s = normalizeSite(site);
+  const k = normalizeKind(kind);
+  return NAMING_TAG_GROUPS.map((group) => ({
+    ...group,
+    items: group.items.filter((item) => tagAvailable(item.tag, s, k)),
+  })).filter((group) => group.items.length);
+}
+
 function pad(n, width) {
   let s = String(n);
   while (s.length < width) s = "0" + s;
