@@ -34,6 +34,12 @@
 | M10.3 | ✅ | 批次 8 |
 | M10.4 | ✅ | 批次 8 |
 
+## v0.16.5 ✅ {版本号递增：确保 TM 拉取含配乐目录的 v0.16.4 改动}
+- 反馈（用户）：「之前改的设置加音频路径呢」「云端本来就是 16.4 啊」
+- 根因：配乐目录（`audio`）与跨子域命名共享是在 v0.16.4 版本号下追加的，若本地/TM 已安装过更早的 0.16.4 构建，TM 因版本号相同不会自动更新，看到的仍是旧面板（无「配乐」目录行）
+- 修复：版本号 0.16.4 → 0.16.5，其余代码不变；构建 `dist/douyin.user.js` 185 200 B，sha256 `2073f758…e808`，`@version 0.16.5`
+- 测试：`npm test` → **166 passed / 0 fail**
+
 ## v0.16.4 ✅ {VD 自定义命名、作品元数据内嵌与配乐目录}
 - 需求（用户）：① 新增命名方式设置（VD 日期+序号 / 自定义 formatter），作品标题过长不适合做文件名，需按文件名排序并在 FastViewer 中对照来源；② 下载时把作品信息内嵌进媒体文件；③ 配乐单独目录设置，并遵循自定义命名格式
 - 规范与子模块：`media-meta` 独立仓库（https://github.com/bsawang/media-meta）定义通用信封 + 自描述字段表（`fields: [{label,value,type,group}]`），支持 JPEG APP15 / PNG `vdLm` / WebP `VDLM` / ISOBMFF `uuid` box / ID3v2 `PRIV` / AAC 尾块 / TS 私有 PID；video-downloader 以 submodule 引入 `vendor/media-meta`（c4ab53b）
