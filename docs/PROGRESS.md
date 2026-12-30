@@ -46,6 +46,7 @@
   - `tools/build.mjs`：构建时从 submodule 内联 media-meta（仅解构使用到的符号，避免与 `merge.js` 的 `fourcc` 冲突），并支持多行 import 剥离
 - 测试：`npm test` → **166 passed / 0 fail**（新增命名、字段表、内嵌写入、配乐命名、跨子域共享、构建语法校验等）
 - 构建：`dist/douyin.user.js` **185 200 B**，`@version 0.16.4`；sha256 `0a8e05ab…3356a`
+- 发版：release v0.16.4 挂 `douyin.user.js`（185 200 B）+ `icon.png`（5 540 B）；固定别名 → `200`、185 200 B、`@version 0.16.4`、sha256 与本地全等；`releases/latest` → `v0.16.4`
 
 ## v0.16.3 ✅ {修复图文下载落不进图片目录：文件名含换行}
 - 反馈（用户）：Chrome 升级后「首次点击弹了目录授权、同意了，但仍存到默认位置」；随后补充「视频没问题，图片不对」
