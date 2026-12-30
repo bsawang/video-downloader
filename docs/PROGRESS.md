@@ -40,6 +40,8 @@
   - `kernel/naming.js`：新增 `namingTagGroups(site, kind)`，按站点与类型过滤可选标签：`quality` 仅视频；`published` 仅视频且排除无发布时间的毒舌电影；`author` 排除毒舌电影；`music` 仅抖音配乐；其余通用标签保留
   - `kernel/panel.js`：标签下拉改为每次切换类型时按当前站点 + 类型重建；预览对当前站点/类型不提供的标签给出提示
 - 测试：`npm test` → **168 passed / 0 fail**（新增各站点/类型可选标签矩阵断言）
+- 构建：`dist/douyin.user.js` **187 788 B**，`@version 0.16.7`；sha256 `88cc39d6…5234`
+- 发版：release v0.16.7 挂 `douyin.user.js`（187 788 B）+ `icon.png`（5 540 B）；`gh release view` 确认 latest 为 `v0.16.7`，资产 digest `sha256:88cc39d6…5234` 与本地全等（本机 curl 直连超时，改用 gh API 核对）
 
 ## v0.16.6 ✅ {命名格式与目录按站点、按类型分别保存}
 - 需求（用户）：「文件命名和目录根据类型使用不同的formatter和路径，各站点各自保存」
