@@ -34,6 +34,16 @@
 | M10.3 | ✅ | 批次 8 |
 | M10.4 | ✅ | 批次 8 |
 
+## v0.16.6 ✅ {命名格式与目录按站点、按类型分别保存}
+- 需求（用户）：「文件命名和目录根据类型使用不同的formatter和路径，各站点各自保存」
+- 实现：
+  - `kernel/settings.js`：命名格式键改为 `dl:naming:<站点>:<类型>`（视频/图片/配乐各自独立），空值回落默认；同站点子域继续通过父域 Cookie 共享同一类型的格式，不同站点/类型互不影响；导出 `NAMING_KINDS`、`normalizeSite`、`normalizeKind`
+  - `kernel/naming.js`：`allocateBatch(date, dirHandle, site, kind)` 当日序号按站点 + 类型分别计数；`formatBaseName` 未显式传 formatter 时按 meta 的站点与类型取对应格式
+  - `kernel/download.js`：下载时按 `meta.platform` 与 `fileKind` 读取对应命名格式；streamToDisk 建议文件名、批次分配同步使用站点 + 类型
+  - `kernel/panel.js`：设置面板增加站点徽标与「视频 / 图片 / 配乐」类型 Tab，每个类型独立编辑 formatter、预览文件名与选择保存目录；面板标题显示当前站点
+  - `kernel/core.js`：启动时把 `adapter.id` 传给设置面板入口
+- 测试：`npm test` → **167 passed / 0 fail**（新增按站点/类型隔离、配乐与视频不同格式、下载实际命名等断言）
+
 ## v0.16.5 ✅ {版本号递增：确保 TM 拉取含配乐目录的 v0.16.4 改动}
 - 反馈（用户）：「之前改的设置加音频路径呢」「云端本来就是 16.4 啊」
 - 根因：配乐目录（`audio`）与跨子域命名共享是在 v0.16.4 版本号下追加的，若本地/TM 已安装过更早的 0.16.4 构建，TM 因版本号相同不会自动更新，看到的仍是旧面板（无「配乐」目录行）

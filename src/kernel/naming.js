@@ -1,6 +1,6 @@
 // 自定义命名格式：{date}、{seq}、{title} 等采集端元数据标签占位。
 // 批次号仍为 VD_YYYYMMDD_NNN（写进元数据 batch），文件名按用户格式生成。
-import { namingFormat, sharedGet, sharedSet } from "./settings.js";
+import { namingFormat, sharedGet, sharedSet, normalizeSite, normalizeKind } from "./settings.js";
 import { workKind, platformLabel, kindLabel } from "./work-info.js";
 
 export const DEFAULT_FORMAT = "VD_{date}_{seq}";
@@ -62,26 +62,26 @@ async function maxSeqInDir(handle, date) {
   return max;
 }
 
-function seqKey(date) {
-  return "dl:seq:" + date;
+function seqKey(date, site, kind) {
+  return "dl:seq:" + normalizeSite(site) + ":" + normalizeKind(kind) + ":" + date;
 }
 
-// 当日序号也跨子域共享：www 上下载的视频和 creator 上下的配乐共用同一套 VD 编号
+// 当日序号按站点 + 类型分别计数：同一站点的子域共享，视频/图片/配乐互不干扰
 const SEQ_MAX_AGE = 7 * 24 * 60 * 60;
 
-function readSeq(date) {
-  return Number(sharedGet(seqKey(date))) || 0;
+function readSeq(date, site, kind) {
+  return Number(sharedGet(seqKey(date, site, kind))) || 0;
 }
 
-function writeSeq(date, seq) {
-  sharedSet(seqKey(date), String(seq), SEQ_MAX_AGE);
+function writeSeq(date, seq, site, kind) {
+  sharedSet(seqKey(date, site, kind), String(seq), SEQ_MAX_AGE);
 }
 
-export async function allocateBatch(date, dirHandle) {
+export async function allocateBatch(date, dirHandle, site, kind) {
   const day = date || dateStamp();
-  const max = Math.max(await maxSeqInDir(dirHandle, day), readSeq(day));
+  const max = Math.max(await maxSeqInDir(dirHandle, day), readSeq(day, site, kind));
   const seq = max + 1;
-  writeSeq(day, seq);
+  writeSeq(day, seq, site, kind);
   return { date: day, seq, name: batchName(day, seq) };
 }
 
@@ -136,7 +136,12 @@ function sanitizeBase(raw) {
 
 // 解析格式串并清洗成不含扩展名的文件名主体
 export function formatBaseName(formatter, meta, batch) {
-  const template = String(formatter == null ? "" : formatter).trim() || namingFormat() || DEFAULT_FORMAT;
+  const item = (meta && meta.item) || {};
+  const stream = (meta && meta.stream) || {};
+  const kind = workKind(item, stream);
+  const site = (meta && meta.platform) || "";
+  const template =
+    String(formatter == null ? "" : formatter).trim() || namingFormat(site, kind) || DEFAULT_FORMAT;
   const vars = namingVars(meta, batch);
   let out = template.replace(/\{([a-zA-Z0-9_]+)\}/g, (m, key) => {
     if (!KNOWN_TAGS.has(key)) return m;

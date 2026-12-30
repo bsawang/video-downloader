@@ -459,19 +459,21 @@ export function createDownloader({ nativeFetch, toast, opfs }) {
       else toast("✗ 目录未授权，本次保存到浏览器默认下载目录");
     }
     const meta = opts.meta || null;
-    const formatter = namingFormat();
+    const site = (meta && meta.platform) || opts.site || "";
     let batch = null;
     let downloadedAt = "";
     // streamToDisk 走保存对话框时，点击激活期内就要给出建议文件名，所以先分配批次
     if (meta && opts.streamToDisk) {
-      batch = await allocateBatch(dateStamp(), dirHandle);
+      batch = await allocateBatch(dateStamp(), dirHandle, site, earlyKind || "video");
       downloadedAt = new Date().toISOString();
     }
     if (!dirKind && opts.streamToDisk && typeof globalThis.showSaveFilePicker === "function") {
       try {
         const base = opts.suggestedName || "";
         const suggested =
-          meta && batch ? formatBaseName(formatter, meta, batch) + extOf(base) : base || undefined;
+          meta && batch
+            ? formatBaseName(namingFormat(site, earlyKind || "video"), meta, batch) + extOf(base)
+            : base || undefined;
         const pickerOpts = suggested ? { suggestedName: suggested } : {};
         const handle = await globalThis.showSaveFilePicker(pickerOpts);
         writable = await handle.createWritable();
@@ -486,6 +488,7 @@ export function createDownloader({ nativeFetch, toast, opfs }) {
       let plan = await planOrPromise;
       if (!plan) return false;
       const fileKind = plan.fileKind || earlyKind || (meta ? workKind(meta.item, meta.stream) : "") || "video";
+      const formatter = namingFormat(site, fileKind);
       // 点击时还不知道类别的（例如图文），解析出计划后再补一次授权（此时通常仍在激活期内）
       if (!dirKind && hasDir(fileKind)) {
         dirHandle = await grantDir(fileKind);
@@ -493,7 +496,7 @@ export function createDownloader({ nativeFetch, toast, opfs }) {
         else if (fileKind !== earlyKind) toast("✗ 目录未授权，本次保存到浏览器默认下载目录");
       }
       if (meta && !batch) {
-        batch = await allocateBatch(dateStamp(), dirHandle);
+        batch = await allocateBatch(dateStamp(), dirHandle, site, fileKind);
         downloadedAt = new Date().toISOString();
       }
       if (meta) plan = renamePlan(plan, batch, opts.suggestedName, meta, formatter);

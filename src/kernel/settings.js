@@ -6,7 +6,8 @@ const SETTINGS_DB = "dl-settings";
 const SETTINGS_STORE = "dirs";
 const SETTINGS_KEY = "dl:dirs";
 const DIR_LABELS = { image: "图片", video: "视频", audio: "配乐" };
-const NAMING_KEY = "dl:naming";
+export const NAMING_KINDS = ["video", "image", "audio"];
+const NAMING_PREFIX = "dl:naming";
 export const DEFAULT_NAMING_FORMAT = "VD_{date}_{seq}";
 const LEGACY_NAMING_FORMAT = "{author}_{title}_{quality}";
 
@@ -81,17 +82,30 @@ export function sharedSet(key, value, maxAge) {
   writeCookie(cookieName(key), value == null || value === "" ? null : value, maxAge);
 }
 
-// 命名格式：用户自定义的 {tag} 模板；兼容旧版本存的 "vd" / "legacy" 取值
-export function namingFormat() {
-  const v = sharedGet(NAMING_KEY);
+export function normalizeSite(site) {
+  return String(site == null ? "" : site).trim().toLowerCase() || "default";
+}
+
+export function normalizeKind(kind) {
+  return NAMING_KINDS.includes(kind) ? kind : "video";
+}
+
+function namingKey(site, kind) {
+  return NAMING_PREFIX + ":" + normalizeSite(site) + ":" + normalizeKind(kind);
+}
+
+// 命名格式按站点 + 文件类型分别保存：抖音的视频格式不影响 B 站，视频格式也不影响配乐。
+// 同一站点的子域（如 www.douyin.com 与 creator.douyin.com）仍通过父域 Cookie 共享同一份格式。
+export function namingFormat(site, kind) {
+  const v = sharedGet(namingKey(site, kind));
   if (!v || v === "vd") return DEFAULT_NAMING_FORMAT;
   if (v === "legacy") return LEGACY_NAMING_FORMAT;
   return v;
 }
 
-export function setNamingFormat(format) {
+export function setNamingFormat(site, kind, format) {
   const next = String(format == null ? "" : format).trim() || DEFAULT_NAMING_FORMAT;
-  sharedSet(NAMING_KEY, next);
+  sharedSet(namingKey(site, kind), next === DEFAULT_NAMING_FORMAT ? "" : next);
   return next;
 }
 

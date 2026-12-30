@@ -7,8 +7,10 @@ import {
   namingFormat,
   setNamingFormat,
   DEFAULT_NAMING_FORMAT,
+  NAMING_KINDS,
 } from "./settings.js";
 import { NAMING_TAG_GROUPS, formatBaseName } from "./naming.js";
+import { platformLabel } from "./work-info.js";
 
 // 设置面板：TM 在 @grant none 下没有原生菜单可用，界面只能自己画；
 // 用 Shadow DOM 隔离站点样式，避免被播放器/弹层的全局 CSS 污染。
@@ -19,7 +21,8 @@ const PANEL_CSS = `
 .panel{width:420px;max-width:calc(100vw - 32px);max-height:calc(100vh - 32px);overflow:auto;background:#1f2937;border:1px solid #374151;border-radius:12px;
   box-shadow:0 12px 40px rgba(0,0,0,.55)}
 .head{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-bottom:1px solid #374151}
-.head h2{margin:0;font-size:14px;font-weight:600}
+.head h2{display:flex;align-items:center;gap:8px;margin:0;font-size:14px;font-weight:600}
+.site{padding:1px 8px;border-radius:999px;background:#111827;border:1px solid #374151;color:#9ca3af;font-size:11px;font-weight:400}
 .close{background:none;border:none;color:#9ca3af;font-size:16px;line-height:1;cursor:pointer;padding:2px 6px;border-radius:6px}
 .close:hover{background:#374151;color:#f3f4f6}
 .body{padding:4px 14px 12px}
@@ -38,6 +41,10 @@ button.act:hover{background:#4b5563}
 button.act:disabled{opacity:.45;cursor:not-allowed}
 button.act.ghost{background:none;color:#9ca3af}
 button.act.ghost:hover{background:#374151;color:#f3f4f6}
+.tabs{display:flex;gap:6px;margin:2px 0 10px}
+.tab{flex:1;background:#111827;border:1px solid #374151;color:#9ca3af;border-radius:8px;padding:6px 0;font-size:12px;cursor:pointer}
+.tab:hover{color:#e5e7eb}
+.tab.active{background:rgba(249,115,22,.14);border-color:rgba(249,115,22,.55);color:#fdba74}
 .naming-wrap{position:relative;display:flex;align-items:center;gap:6px}
 .fmt{flex:1;min-width:0;width:100%;background:#111827;color:#f3f4f6;border:1px solid #374151;border-radius:6px;padding:6px 8px;font-size:12px;
   font-family:ui-monospace,SFMono-Regular,Consolas,monospace;outline:none}
@@ -56,10 +63,6 @@ button.act.ghost:hover{background:#374151;color:#f3f4f6}
 .preview-box{margin-top:8px;background:#111827;border:1px solid #2b3543;border-radius:8px;padding:10px 12px}
 .preview-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
 .preview-title{color:#9ca3af;font-size:12px}
-.samples{display:flex;gap:4px}
-.sample{border:1px solid transparent;background:none;color:#9ca3af;font-size:11px;padding:3px 8px;border-radius:999px;cursor:pointer}
-.sample:hover{background:#1f2937;color:#e5e7eb}
-.sample.active{background:rgba(249,115,22,.14);border-color:rgba(249,115,22,.45);color:#fdba74}
 .file-line{display:flex;gap:8px;align-items:baseline;padding:3px 0}
 .file-line .dot{width:5px;height:5px;border-radius:50%;background:#f97316;flex:none;transform:translateY(-1px)}
 .file-line code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12px;color:#f9fafb;word-break:break-all}
@@ -69,6 +72,12 @@ button.act.ghost:hover{background:#374151;color:#f3f4f6}
 `;
 
 let settingsHost = null;
+let activeSite = "";
+let activeKind = "video";
+
+export function setSettingsSite(site) {
+  activeSite = String(site || "");
+}
 
 const PREVIEW_KNOWN_TAGS = new Set(NAMING_TAG_GROUPS.flatMap((g) => g.items.map((i) => i.tag)));
 
@@ -98,7 +107,7 @@ const PREVIEW_SAMPLES = {
     },
     batch: { date: "20261221", seq: 1 },
   },
-  music: {
+  audio: {
     ext: ".mp3",
     lines: 1,
     meta: {
@@ -110,8 +119,6 @@ const PREVIEW_SAMPLES = {
   },
 };
 
-let previewSample = "video";
-
 function escapeHtml(s) {
   return String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 }
@@ -119,10 +126,11 @@ function escapeHtml(s) {
 function renderNamingPreview(root) {
   const input = root.querySelector(".fmt");
   const formatter = input.value.trim() || DEFAULT_NAMING_FORMAT;
-  const sample = PREVIEW_SAMPLES[previewSample] || PREVIEW_SAMPLES.video;
+  const sample = PREVIEW_SAMPLES[activeKind] || PREVIEW_SAMPLES.video;
+  const meta = { ...sample.meta, platform: activeSite || sample.meta.platform };
   const lines = [];
   for (let i = 0; i < sample.lines; i++) {
-    const base = formatBaseName(formatter, sample.meta, sample.batch);
+    const base = formatBaseName(formatter, meta, sample.batch);
     lines.push(sample.lines > 1 ? base + "_" + String(i + 1).padStart(2, "0") + sample.ext : base + sample.ext);
   }
   root.querySelector(".files").innerHTML = lines
@@ -139,27 +147,38 @@ function renderNamingPreview(root) {
 function renderRows(root) {
   const names = dirNames();
   const supported = dirApiSupported();
-  for (const kind of ["image", "video", "audio"]) {
-    const row = root.querySelector(`[data-row="${kind}"]`);
-    if (!row) continue;
-    const path = row.querySelector(".path");
-    const pick = row.querySelector('[data-act="pick"]');
-    const clear = row.querySelector('[data-act="clear"]');
-    const name = names[kind];
-    path.textContent = name || (supported ? "未设置 · 浏览器默认下载目录" : "当前浏览器不支持");
-    path.classList.toggle("empty", !name);
-    pick.disabled = !supported;
-    pick.textContent = name ? "更换…" : "选择目录…";
-    clear.style.display = name ? "" : "none";
-  }
+  const row = root.querySelector('[data-row="dir"]');
+  if (!row) return;
+  const kind = activeKind;
+  row.dataset.kind = kind;
+  row.querySelector(".name").textContent = dirLabel(kind);
+  const path = row.querySelector(".path");
+  const pick = row.querySelector('[data-act="pick"]');
+  const clear = row.querySelector('[data-act="clear"]');
+  const name = names[kind];
+  path.textContent = name || (supported ? "未设置 · 浏览器默认下载目录" : "当前浏览器不支持");
+  path.classList.toggle("empty", !name);
+  pick.disabled = !supported;
+  pick.textContent = name ? "更换…" : "选择目录…";
+  clear.style.display = name ? "" : "none";
   root.querySelector('[data-tip="dirs"]').textContent = supported
-    ? "首次选择后浏览器会要求一次目录授权；清除浏览器站点数据后需重选。未设置的类别落默认下载目录。"
+    ? "命名格式与目录均按当前站点、按类型分别保存；同一站点的子域共享命名格式，目录由浏览器按站点分别授权。"
     : "目录选择仅支持 Chrome / Edge 桌面版，其它浏览器只能使用默认下载目录。";
 }
 
-export function openSettings() {
+function renderKind(root) {
+  root.querySelectorAll(".tab").forEach((btn) => btn.classList.toggle("active", btn.dataset.kind === activeKind));
+  const input = root.querySelector(".fmt");
+  const stored = namingFormat(activeSite, activeKind);
+  input.value = stored === DEFAULT_NAMING_FORMAT ? "" : stored;
+  renderRows(root);
+  renderNamingPreview(root);
+}
+
+export function openSettings(site) {
+  if (site != null && site !== "") activeSite = String(site);
   if (settingsHost && settingsHost.isConnected) {
-    renderRows(settingsHost.shadowRoot);
+    renderKind(settingsHost.shadowRoot);
     return settingsHost;
   }
   const host = document.createElement("div");
@@ -176,45 +195,37 @@ export function openSettings() {
         )
         .join("")}`
   ).join("");
+  const siteLabel = activeSite ? platformLabel(activeSite) : "";
   root.innerHTML = `
     <style>${PANEL_CSS}</style>
     <div class="mask">
       <section class="panel" role="dialog" aria-label="下载设置">
-        <div class="head"><h2>下载设置</h2><button class="close" data-act="close" title="关闭">✕</button></div>
+        <div class="head"><h2>下载设置${siteLabel ? `<span class="site">${escapeHtml(siteLabel)}</span>` : ""}</h2><button class="close" data-act="close" title="关闭">✕</button></div>
         <div class="body">
+          <div class="tabs">
+            ${NAMING_KINDS.map((kind) => `<button class="tab" data-kind="${kind}" type="button">${dirLabel(kind)}</button>`).join("")}
+          </div>
           <div class="section">
-            <div class="section-title">命名</div>
+            <div class="section-title">命名格式</div>
             <div class="naming-wrap">
               <input class="fmt" data-act="naming" type="text" spellcheck="false" autocomplete="off" aria-label="命名格式" placeholder="默认 ${DEFAULT_NAMING_FORMAT}">
               <button class="tag-btn" data-act="tag-toggle" type="button">＋ 标签 ▾</button>
               <div class="tag-menu" data-role="tag-menu" role="menu">${tagMenuHtml}</div>
             </div>
             <div class="preview-box">
-              <div class="preview-head">
-                <span class="preview-title">文件名预览</span>
-                <div class="samples">
-                  <button class="sample" data-sample="video" type="button">视频</button>
-                  <button class="sample" data-sample="image" type="button">图文</button>
-                  <button class="sample" data-sample="music" type="button">配乐</button>
-                </div>
-              </div>
+              <div class="preview-head"><span class="preview-title">文件名预览</span></div>
               <div class="files"></div>
               <div class="preview-note"></div>
             </div>
           </div>
           <div class="section">
             <div class="section-title">保存目录</div>
-            ${["image", "video", "audio"]
-              .map(
-                (kind) => `
-              <div class="row" data-row="${kind}">
-                <span class="name">${dirLabel(kind)}</span>
-                <span class="path"></span>
-                <button class="act" data-act="pick">选择目录…</button>
-                <button class="act ghost" data-act="clear">清除</button>
-              </div>`
-              )
-              .join("")}
+            <div class="row" data-row="dir">
+              <span class="name"></span>
+              <span class="path"></span>
+              <button class="act" data-act="pick">选择目录…</button>
+              <button class="act ghost" data-act="clear">清除</button>
+            </div>
             <p class="tip" data-tip="dirs"></p>
           </div>
         </div>
@@ -223,11 +234,6 @@ export function openSettings() {
 
   const input = root.querySelector(".fmt");
   const menu = root.querySelector('[data-role="tag-menu"]');
-  const storedFormat = namingFormat();
-  input.value = storedFormat === DEFAULT_NAMING_FORMAT ? "" : storedFormat;
-  root.querySelectorAll(".sample").forEach((btn) => {
-    btn.classList.toggle("active", btn.dataset.sample === previewSample);
-  });
 
   const closeMenu = () => menu.classList.remove("open");
   const onDocClick = () => closeMenu();
@@ -247,11 +253,11 @@ export function openSettings() {
   root.querySelectorAll('[data-act="close"]').forEach((b) => b.addEventListener("click", close));
 
   input.addEventListener("input", () => {
-    setNamingFormat(input.value);
+    setNamingFormat(activeSite, activeKind, input.value);
     renderNamingPreview(root);
   });
   input.addEventListener("blur", () => {
-    input.value = input.value.trim() ? namingFormat() : "";
+    input.value = input.value.trim() ? namingFormat(activeSite, activeKind) : "";
     renderNamingPreview(root);
   });
   root.querySelector('[data-act="tag-toggle"]').addEventListener("click", (e) => {
@@ -269,41 +275,39 @@ export function openSettings() {
       input.focus();
       input.setSelectionRange(pos, pos);
       closeMenu();
-      setNamingFormat(input.value);
+      setNamingFormat(activeSite, activeKind, input.value);
       renderNamingPreview(root);
     });
   });
-  root.querySelectorAll(".sample").forEach((btn) => {
+  root.querySelectorAll(".tab").forEach((btn) => {
     btn.addEventListener("click", () => {
-      previewSample = btn.dataset.sample;
-      root.querySelectorAll(".sample").forEach((b) => b.classList.toggle("active", b === btn));
-      renderNamingPreview(root);
+      activeKind = btn.dataset.kind;
+      closeMenu();
+      renderKind(root);
     });
   });
-  for (const kind of ["image", "video", "audio"]) {
-    const row = root.querySelector(`[data-row="${kind}"]`);
-    row.querySelector('[data-act="pick"]').addEventListener("click", async () => {
-      const btn = row.querySelector('[data-act="pick"]');
-      btn.disabled = true;
-      try {
-        const name = await pickDir(kind);
-        toastLite(root, "✓ " + dirLabel(kind) + "目录：" + name);
-      } catch (e) {
-        if (!e || e.name !== "AbortError") toastLite(root, "✗ " + (e && e.message ? e.message : e));
-      } finally {
-        renderRows(root);
-      }
-    });
-    row.querySelector('[data-act="clear"]').addEventListener("click", async () => {
-      await clearDir(kind);
+  const row = root.querySelector('[data-row="dir"]');
+  row.querySelector('[data-act="pick"]').addEventListener("click", async () => {
+    const kind = activeKind;
+    const btn = row.querySelector('[data-act="pick"]');
+    btn.disabled = true;
+    try {
+      const name = await pickDir(kind);
+      toastLite(root, "✓ " + dirLabel(kind) + "目录：" + name);
+    } catch (e) {
+      if (!e || e.name !== "AbortError") toastLite(root, "✗ " + (e && e.message ? e.message : e));
+    } finally {
       renderRows(root);
-    });
-  }
+    }
+  });
+  row.querySelector('[data-act="clear"]').addEventListener("click", async () => {
+    await clearDir(activeKind);
+    renderRows(root);
+  });
 
   document.documentElement.appendChild(host);
   settingsHost = host;
-  renderRows(root);
-  renderNamingPreview(root);
+  renderKind(root);
   return host;
 }
 
@@ -332,7 +336,8 @@ const GEAR_SVG =
   `<path fill="#FF4700" fill-rule="evenodd" d="${LOGO_PATH}"/></svg>`;
 
 // 页内固定入口：贴右下角，圆形黑底斜向微渐变 + 橙色 V（描边只做深底分离，尽量浅）
-export function mountSettingsEntry() {
+export function mountSettingsEntry(site) {
+  if (site) activeSite = String(site);
   if (document.querySelector("[data-dl-gear]")) return;
   const btn = document.createElement("button");
   btn.setAttribute("data-dl-gear", "1");
@@ -349,7 +354,7 @@ export function mountSettingsEntry() {
   btn.addEventListener("click", (e) => {
     e.preventDefault();
     e.stopPropagation();
-    openSettings();
+    openSettings(activeSite);
   });
   document.documentElement.appendChild(btn);
 }

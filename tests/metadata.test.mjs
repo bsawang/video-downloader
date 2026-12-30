@@ -104,22 +104,29 @@ function fieldsOf(data) {
   return Object.fromEntries(meta.normalizeFields(data).map((f) => [f.key, f.value]));
 }
 
-test("命名设置：默认 VD_{date}_{seq}，自定义格式可保存，空值回落默认，兼容旧取值", () => {
+test("命名设置：按站点与类型独立保存，空值回落默认，兼容旧取值", () => {
   mem.clear();
-  assert.equal(settings.namingFormat(), "VD_{date}_{seq}");
-  assert.equal(settings.setNamingFormat("{author}_{title}"), "{author}_{title}");
-  assert.equal(settings.namingFormat(), "{author}_{title}");
-  assert.equal(settings.setNamingFormat(""), "VD_{date}_{seq}");
-  assert.equal(settings.namingFormat(), "VD_{date}_{seq}");
-  mem.set("dl:naming", "legacy");
-  assert.equal(settings.namingFormat(), "{author}_{title}_{quality}");
-  mem.set("dl:naming", "vd");
-  assert.equal(settings.namingFormat(), "VD_{date}_{seq}");
+  assert.equal(settings.namingFormat("douyin", "video"), "VD_{date}_{seq}");
+  assert.equal(settings.setNamingFormat("douyin", "video", "{author}_{title}"), "{author}_{title}");
+  assert.equal(settings.namingFormat("douyin", "video"), "{author}_{title}");
+  assert.equal(settings.namingFormat("douyin", "image"), "VD_{date}_{seq}");
+  assert.equal(settings.namingFormat("douyin", "audio"), "VD_{date}_{seq}");
+  settings.setNamingFormat("douyin", "audio", "{music}");
+  settings.setNamingFormat("bilibili", "video", "BILI_{title}");
+  assert.equal(settings.namingFormat("douyin", "audio"), "{music}");
+  assert.equal(settings.namingFormat("bilibili", "video"), "BILI_{title}");
+  assert.equal(settings.namingFormat("bilibili", "audio"), "VD_{date}_{seq}");
+  assert.equal(settings.setNamingFormat("douyin", "video", ""), "VD_{date}_{seq}");
+  assert.equal(settings.namingFormat("douyin", "video"), "VD_{date}_{seq}");
+  mem.set("dl:naming:douyin:video", "legacy");
+  assert.equal(settings.namingFormat("douyin", "video"), "{author}_{title}_{quality}");
+  mem.set("dl:naming:douyin:video", "vd");
+  assert.equal(settings.namingFormat("douyin", "video"), "VD_{date}_{seq}");
 });
 
 test("VD 命名：日期戳、批次名、扩展名与系列后缀", () => {
   mem.clear();
-  settings.setNamingFormat("VD_{date}_{seq}");
+  settings.setNamingFormat("douyin", "video", "VD_{date}_{seq}");
   assert.equal(naming.dateStamp(new Date(2026, 11, 21)), "20261221");
   assert.equal(naming.batchName("20261221", 7), "VD_20261221_007");
   assert.equal(naming.batchName("20261221", 1234), "VD_20261221_1234");
@@ -141,7 +148,7 @@ test("VD 命名：日期戳、批次名、扩展名与系列后缀", () => {
 
 test("命名格式：标签替换、空标签清理、非法字符与未知标签", () => {
   mem.clear();
-  settings.setNamingFormat("VD_{date}_{seq}");
+  settings.setNamingFormat("douyin", "video", "VD_{date}_{seq}");
   const meta = {
     item: {
       videoId: "7600",
@@ -171,7 +178,7 @@ test("命名格式：标签替换、空标签清理、非法字符与未知标�
   assert.equal(plan.filename, "作者甲_003.mp4");
 });
 
-test("命名格式跨子域共享：creator 子域沿用 www 子域设置的格式", () => {
+test("命名格式跨子域共享：同一站点同一类型的格式在子域间互通，不同类型互不影响", () => {
   const jar = new Map();
   const jarAttrs = new Map();
   const cookieDoc = {
@@ -209,15 +216,17 @@ test("命名格式跨子域共享：creator 子域沿用 www 子域设置的格�
     globalThis.document = cookieDoc;
     globalThis.location = { hostname: "www.douyin.com" };
     globalThis.localStorage = storeOf(originStore());
-    settings.setNamingFormat("{author}_{title}");
+    settings.setNamingFormat("douyin", "video", "{author}_{title}");
     assert.match([...jarAttrs.values()].join(" "), /domain=\.douyin\.com/i, "应写父域 Cookie 供子域读取");
 
     // 换个子域：localStorage 是另一份空的，Cookie 里的格式仍要读得到
     globalThis.localStorage = storeOf(originStore());
     globalThis.location = { hostname: "creator.douyin.com" };
-    assert.equal(settings.namingFormat(), "{author}_{title}");
+    assert.equal(settings.namingFormat("douyin", "video"), "{author}_{title}");
+    assert.equal(settings.namingFormat("douyin", "audio"), "VD_{date}_{seq}");
+    settings.setNamingFormat("douyin", "audio", "{author}_{music}");
     const base = naming.formatBaseName(
-      settings.namingFormat(),
+      undefined,
       { item: { videoId: "m1", title: "@龙小旭创作的原声", author: "龙小旭", music: true }, stream: { label: "原声音频" }, platform: "douyin" },
       { date: "20261230", seq: 3 }
     );
@@ -308,7 +317,7 @@ test("字段表：各平台来源地址与图文序号/分P", () => {
 
 test("下载：VD 命名 + MP4 尾部内嵌字段表，文件名批次与元数据一致", async () => {
   mem.clear();
-  settings.setNamingFormat("VD_{date}_{seq}");
+  settings.setNamingFormat("douyin", "video", "VD_{date}_{seq}");
   const dom = stubBlobDom();
   const toasts = [];
   const mp4 = minimalMp4();
@@ -348,7 +357,7 @@ test("下载：VD 命名 + MP4 尾部内嵌字段表，文件名批次与元数�
 
 test("下载：自定义命名格式仍写元数据", async () => {
   mem.clear();
-  settings.setNamingFormat("{author}_{title}_{quality}");
+  settings.setNamingFormat("youtube", "video", "{author}_{title}_{quality}");
   const dom = stubBlobDom();
   const mp4 = minimalMp4();
   const nativeFetch = async () => ({
@@ -369,13 +378,13 @@ test("下载：自定义命名格式仍写元数据", async () => {
     assert.equal(fieldsOf(hit.data).sourceUrl, "https://www.youtube.com/watch?v=1");
   } finally {
     dom.restore();
-    settings.setNamingFormat("VD_{date}_{seq}");
+    settings.setNamingFormat("youtube", "video", "");
   }
 });
 
 test("下载：图文系列按 VD_日期_序号_01 命名，每张都写序号与总数", async () => {
   mem.clear();
-  settings.setNamingFormat("VD_{date}_{seq}");
+  settings.setNamingFormat("douyin", "image", "VD_{date}_{seq}");
   const dom = stubBlobDom();
   const webp = minimalWebp();
   const nativeFetch = async () => ({ ok: true, status: 200, headers: new Headers(), blob: async () => new Blob([webp]) });
@@ -412,7 +421,7 @@ test("下载：图文系列按 VD_日期_序号_01 命名，每张都写序号�
 
 test("下载：单张图片内存重写内嵌，写入失败时回落保存原文件", async () => {
   mem.clear();
-  settings.setNamingFormat("VD_{date}_{seq}");
+  settings.setNamingFormat("douyin", "image", "VD_{date}_{seq}");
   const dom = stubBlobDom();
   const jpeg = minimalJpeg();
   const nativeFetch = async () => ({
@@ -438,7 +447,7 @@ test("下载：单张图片内存重写内嵌，写入失败时回落保存原�
 
 test("下载：streamToDisk 保存对话框的建议文件名也使用 VD 命名，流式写盘后追加字段表", async () => {
   mem.clear();
-  settings.setNamingFormat("VD_{date}_{seq}");
+  settings.setNamingFormat("douyin", "video", "VD_{date}_{seq}");
   const written = [];
   const pickerCalls = [];
   const prevPicker = globalThis.showSaveFilePicker;
@@ -484,7 +493,7 @@ test("下载：streamToDisk 保存对话框的建议文件名也使用 VD 命名
 
 test("下载：配乐按命名格式生成 VD 文件名", async () => {
   mem.clear();
-  settings.setNamingFormat("VD_{date}_{seq}");
+  settings.setNamingFormat("douyin", "audio", "VD_{date}_{seq}");
   const dom = stubBlobDom();
   const mp3 = new Uint8Array([0x49, 0x44, 0x33, 0x03, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xff, 0xfb, 0x90, 0x00]);
   const nativeFetch = async () => ({
@@ -513,9 +522,70 @@ test("下载：配乐按命名格式生成 VD 文件名", async () => {
   }
 });
 
+test("下载：命名格式按站点与类型分别生效", async () => {
+  mem.clear();
+  settings.setNamingFormat("douyin", "video", "VID_{author}_{title}");
+  settings.setNamingFormat("douyin", "image", "IMG_{author}_{title}");
+  settings.setNamingFormat("douyin", "audio", "AUD_{music}");
+  settings.setNamingFormat("bilibili", "video", "BILI_{title}");
+  const dom = stubBlobDom();
+  const mp4 = minimalMp4();
+  const webp = minimalWebp();
+  const mp3 = new Uint8Array([0x49, 0x44, 0x33, 0x03, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xff, 0xfb, 0x90, 0x00]);
+  const resp = (bytes, type) => ({
+    ok: true,
+    status: 200,
+    headers: new Headers({ "content-length": String(bytes.length), "content-type": type }),
+    body: bodyOf([bytes]),
+    blob: async () => new Blob([bytes], { type }),
+  });
+  const nativeFetch = async (url) => {
+    if (url.endsWith(".mp4")) return resp(mp4, "video/mp4");
+    if (url.endsWith(".webp")) return resp(webp, "image/webp");
+    return resp(mp3, "audio/mpeg");
+  };
+  try {
+    const download = createDownloader({ nativeFetch, toast: () => {} });
+    assert.equal(
+      await download(
+        { url: "https://cdn/v.mp4", filename: "x.mp4" },
+        { meta: { item: { videoId: "v1", title: "标题", author: "作者" }, stream: { label: "1080p" }, platform: "douyin" } }
+      ),
+      true
+    );
+    assert.equal(
+      await download(
+        { url: "https://cdn/i.webp", filename: "x.webp", fileKind: "image" },
+        { meta: { item: { videoId: "i1", title: "图文", author: "作者", images: ["u"] }, stream: { label: "第 1 张" }, platform: "douyin" } }
+      ),
+      true
+    );
+    assert.equal(
+      await download(
+        { url: "https://cdn/m.mp3", filename: "x.mp3", fileKind: "audio" },
+        { meta: { item: { videoId: "m1", title: "原声", author: "歌手", music: true }, stream: { label: "原声音频" }, platform: "douyin" } }
+      ),
+      true
+    );
+    assert.equal(
+      await download(
+        { url: "https://cdn/b.mp4", filename: "x.mp4" },
+        { meta: { item: { videoId: "b1", title: "标题", author: "作者" }, stream: { label: "1080p" }, platform: "bilibili" } }
+      ),
+      true
+    );
+    assert.deepEqual(
+      dom.clicked.map((x) => x.download),
+      ["VID_作者_标题.mp4", "IMG_作者_图文.webp", "AUD_原声.mp3", "BILI_标题.mp4"]
+    );
+  } finally {
+    dom.restore();
+  }
+});
+
 test("下载：元数据过大导致写入失败时仍保存原文件并提示", async () => {
   mem.clear();
-  settings.setNamingFormat("VD_{date}_{seq}");
+  settings.setNamingFormat("douyin", "image", "VD_{date}_{seq}");
   const dom = stubBlobDom();
   const toasts = [];
   const prevWarn = console.warn;
