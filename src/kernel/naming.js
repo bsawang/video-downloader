@@ -1,7 +1,7 @@
 // 自定义命名格式：{date}、{seq}、{title} 等采集端元数据标签占位。
 // 批次号仍为 VD_YYYYMMDD_NNN（写进元数据 batch），文件名按用户格式生成。
 import { namingFormat, sharedGet, sharedSet, normalizeSite, normalizeKind } from "./settings.js";
-import { workKind, platformLabel, kindLabel } from "./work-info.js";
+import { workKind, kindLabel } from "./work-info.js";
 
 export const DEFAULT_FORMAT = "VD_{date}_{seq}";
 
@@ -31,12 +31,13 @@ export const NAMING_TAG_GROUPS = [
 
 const KNOWN_TAGS = new Set(NAMING_TAG_GROUPS.flatMap((g) => g.items.map((i) => i.tag)));
 
-// 可选标签由各站点适配器声明的 metaTags（站点分析得到的各类型可用字段）决定；
+// 可选标签由各站点适配器声明的 downloadPoints（站点分析得到的各下载点可用字段）决定；
 // date/seq 是下载时生成的通用字段，所有类型始终可用。
-export function namingTagGroups(metaTags, kind) {
+export function namingTagGroups(downloadPoints, kind) {
   const k = normalizeKind(kind);
-  const hasCaps = !!metaTags && typeof metaTags === "object";
-  const allowed = hasCaps ? new Set(Array.isArray(metaTags[k]) ? metaTags[k] : []) : null;
+  const hasCaps = !!downloadPoints && typeof downloadPoints === "object";
+  const point = hasCaps ? downloadPoints[k] : null;
+  const allowed = hasCaps ? new Set(Array.isArray(point && point.metaTags) ? point.metaTags : []) : null;
   return NAMING_TAG_GROUPS.map((group) => ({
     ...group,
     items: group.items.filter((item) => {
@@ -120,7 +121,7 @@ export function namingVars(meta, batch) {
   const item = (meta && meta.item) || {};
   const stream = (meta && meta.stream) || {};
   const b = batch || {};
-  const kind = workKind(item, stream);
+  const kind = (meta && meta.downloadPoint && meta.downloadPoint.kind) || workKind(item, stream);
   const music =
     item.music && typeof item.music === "object"
       ? item.music.title || ""
@@ -132,7 +133,7 @@ export function namingVars(meta, batch) {
     seq: pad(b.seq || 0, 3),
     title: item.fullTitle || item.title || "",
     author: item.author || "",
-    platform: platformLabel(meta && meta.platform),
+    platform: (meta && (meta.platformLabel || meta.platform)) || "",
     id: item.videoId || item.id || "",
     quality: stream.label || "",
     kind: kindLabel(kind),
@@ -153,7 +154,7 @@ function sanitizeBase(raw) {
 export function formatBaseName(formatter, meta, batch) {
   const item = (meta && meta.item) || {};
   const stream = (meta && meta.stream) || {};
-  const kind = workKind(item, stream);
+  const kind = (meta && meta.downloadPoint && meta.downloadPoint.kind) || workKind(item, stream);
   const site = (meta && meta.platform) || "";
   const template =
     String(formatter == null ? "" : formatter).trim() || namingFormat(site, kind) || DEFAULT_FORMAT;
@@ -171,7 +172,7 @@ export function formatBaseName(formatter, meta, batch) {
 export function renamePlan(plan, batch, fallbackName, meta, formatter) {
   if (!plan || !batch) return plan;
   const base = formatBaseName(formatter, meta, batch);
-  if (plan.series && Array.isArray(plan.files)) {
+  if ((plan.type === "series" || plan.series) && Array.isArray(plan.files)) {
     const width = Math.max(2, String(plan.files.length).length);
     return {
       ...plan,

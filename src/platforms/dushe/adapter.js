@@ -1,6 +1,8 @@
 import { dusheRules, dusheTitle, dusheQualityLabel } from "./rules.js";
 import { parsePlaylist } from "../../kernel/hls.js";
 import { sanitizeName } from "../../kernel/extract.js";
+import { hlsPlan } from "../../kernel/plan.js";
+import { defineAdapter, defineDownloadPoints } from "../../adapter-kit/define-adapter.js";
 
 // 播放地址带签名（绑定路径 + timestamp），换集或刷新都会变，只保留最新一条
 const state = { playlist: "", segmentOrigin: "" };
@@ -44,22 +46,33 @@ export async function dusheLoadItem(videoId, store) {
 }
 
 export function dusheResolveDownload(item, stream) {
-  return {
-    merge: "hls",
+  return hlsPlan({
+    kind: "video",
     playlist: stream.url,
     segmentOrigin: state.segmentOrigin,
     credentials: "omit",
     filename: fileName(item, stream),
-  };
+  });
 }
 
-export const dusheAdapter = {
+export const dusheAdapter = defineAdapter({
   ...dusheRules,
+  label: "毒舌电影",
   sources: [],
-  // 站点分析：毒舌电影只有视频下载点，且没有作者与发布时间
-  metaTags: {
-    video: ["title", "platform", "id", "quality", "kind"],
-  },
+  // 下载点标准化：毒舌电影只有视频下载点，且没有作者与发布时间
+  downloadPoints: defineDownloadPoints({
+    video: {
+      label: "视频",
+      metaTags: ["title", "platform", "id", "quality", "kind"],
+      sourceUrl: () => {
+        try {
+          return String((globalThis.location && globalThis.location.href) || "");
+        } catch (e) {
+          return "";
+        }
+      },
+    },
+  }),
   // 详情页只挂一个占位条目，档位等点击时现取（见 loadItem）
   stub: (videoId) => ({ videoId, title: dusheTitle(), author: "", streams: [] }),
   loadItem: dusheLoadItem,
@@ -68,4 +81,4 @@ export const dusheAdapter = {
   resolveDownload: dusheResolveDownload,
   filename: fileName,
   streamToDisk: true,
-};
+});

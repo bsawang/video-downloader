@@ -34,6 +34,15 @@
 | M10.3 | ✅ | 批次 8 |
 | M10.4 | ✅ | 批次 8 |
 
+## v0.16.9 ✅ {三层架构梳理：标准工具集 / 站点适配工具集 / 下载点标准化}
+- 需求（用户）：「标准工具集，站点适配工具集，下载点标准化，可以按这个架构梳理吗」
+- 实现：
+  - 标准工具集 `kernel/plan.js`：新增标准下载计划契约（`single` / `series` / `fmp4` / `hls`，显式 `kind`），`download.js` 按 `plan.type` 分派并统一归一化旧形态
+  - 站点适配工具集 `adapter-kit/define-adapter.js`：新增 `defineAdapter` / `defineDownloadPoints`，统一适配器标签、`downloadPoints`（`label` / `metaTags` / `sourceUrl`）声明与校验
+  - 下载点标准化：五个站点适配器全部改为 `downloadPoints` 声明并输出标准计划；`work-info.js` 移除平台分支与平台标签表，只消费 `platformLabel` / `downloadPoint.sourceUrl`；`naming.js`、`panel.js`、`core.js` 接入 `downloadPoints` 与适配器标签
+  - 文档：`docs/spec.md` §3.2 目录与模块边界按三层架构重写
+- 测试：`npm test` → **168 passed / 0 fail**（适配器测试同步为 `plan.type` / `plan.kind`，字段表与命名测试改传 `platformLabel` / `downloadPoint`）
+
 ## v0.16.8 ✅ {命名通配符改由站点适配器 metaTags 声明}
 - 反馈（用户）：「现在做站点分析的时候应该已经拿到了不同类型下载点可获取的元数据信息吧」
 - 实现：

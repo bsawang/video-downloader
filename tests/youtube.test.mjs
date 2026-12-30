@@ -572,7 +572,8 @@ test("ytResolveDownload 合并档返回画面 + 音轨两路新链", async () =>
   try {
     const stream = ytBuildStreams(player).find((s) => s.label === "1080p");
     const plan = await ytResolveDownload(ytParsePlayer(player, ID), stream);
-    assert.equal(plan.merge, "fmp4");
+    assert.equal(plan.type, "fmp4");
+    assert.equal(plan.kind, "video");
     assert.equal(plan.parts.length, 2);
     assert.equal(plan.parts[0].url, "https://rr2.example.com/v137fresh");
     assert.equal(plan.parts[1].url, "https://rr2.example.com/a140fresh");

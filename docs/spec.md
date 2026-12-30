@@ -89,20 +89,33 @@ AnchorRule = { selector: string, kind: 'card' | 'detail', mount: string[],   // 
 ### 3.2 目录与模块边界
 
 ```
+标准工具集（与站点无关的契约、引擎与通用能力）
 src/kernel/extract.js      纯函数：deepFind / parseLooseJSON / normalizeQuality / sortStreams / sanitizeName
 src/kernel/store.js        候选仓库：upsert / merge / get
+src/kernel/settings.js     按站点/类型保存命名格式与目录句柄
+src/kernel/naming.js       命名 formatter、标签解析、批次序号
+src/kernel/work-info.js    作品元数据字段表（只消费标准 meta 字段）
+src/kernel/media-meta.js   media-meta 标准载荷读写
+src/kernel/plan.js         标准下载计划契约：single / series / fmp4 / hls
 src/kernel/hook.js         多源采集调度（fetch/XHR/SSR/DOM/perf）
 src/kernel/mount.js        规则驱动扫描 + 挂载
 src/kernel/ui.js           hover / popover / toast
-src/kernel/download.js     DownloadPlan → blob transport / File System Access 落盘 / 合并下载编排
+src/kernel/panel.js        设置面板（类型 Tab + 命名 + 目录）
+src/kernel/download.js     标准下载计划 → blob transport / File System Access 落盘 / 合并下载编排
 src/kernel/merge.js        零依赖 fMP4 box 解析与音视频分片合并
+src/kernel/hls.js          HLS 清单解析与分片下载
 src/kernel/core.js         组装 kernel，暴露 start(adapter)
+站点适配工具集（站点适配器共用的声明与构造工具）
+src/adapter-kit/define-adapter.js  defineAdapter / defineDownloadPoints：适配器与下载点声明归一化
+站点适配（只保留站点差异：发现规则、取流、直链解析）
 src/platforms/douyin/rules.js    抖音全部常量与规则
-src/platforms/douyin/adapter.js  parse / normalizeStreams / resolveDownload
+src/platforms/douyin/adapter.js  downloadPoints / parse / normalizeStreams / resolveDownload
 src/platforms/bilibili/rules.js     B站全部常量、页面状态读取、锚点规则
-src/platforms/bilibili/adapter.js   清晰度现取 / 直链解析 / 文件名 / refresh
+src/platforms/bilibili/adapter.js   downloadPoints / 清晰度现取 / 直链解析 / 文件名 / refresh
 src/platforms/xiaohongshu/rules.js    小红书全部常量、页面状态读取、锚点规则
-src/platforms/xiaohongshu/adapter.js  笔记页现取 / 令牌缓存 / 直链解析 / 文件名 / refresh
+src/platforms/xiaohongshu/adapter.js  downloadPoints / 笔记页现取 / 令牌缓存 / 直链解析 / 文件名 / refresh
+src/platforms/youtube/*              YouTube 发现、现取与 downloadPoints
+src/platforms/dushe/*                毒舌电影 HLS 发现与 downloadPoints
 src/entry/tm.js            按 URL 选 adapter 并调 start(adapter)
 tools/build.mjs            ESM 拼接为单文件 user.js（合并各 adapter 的 @match）
 tools/probe.mjs            CDP 四指标（阶段 0 仅骨架）
@@ -111,6 +124,8 @@ tests/fixtures/*           样本与 legacy oracle
 dist/douyin.user.js        构建产物
 extension/                 冻结，仅回归沙箱
 ```
+
+下载点标准化：每个适配器通过 `downloadPoints` 声明支持的下载点（`kind`、`label`、`metaTags`、`sourceUrl`），`resolveDownload` 统一返回 `plan.js` 的标准计划 `{ type: "single" | "series" | "fmp4" | "hls", kind, ... }`；`work-info`、命名标签与设置面板只读取这些标准字段，不再写站点分支。
 
 ### 3.3 存储与通信
 - 无持久化存储；候选仅内存 `Map<videoId, VideoItem>`。

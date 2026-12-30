@@ -1,5 +1,7 @@
 import { xhsBuildStreams, xhsCardAuthor, xhsCardTitle, xhsCardToken, xhsDetailMap, xhsIsVideoNote, xhsNoteIdFromPath, xhsNoteToItem, xhsNoteUrl, xhsRules, xhsStateFromHtml, xhsStateNote, xhsTokenFromLocation } from "./rules.js";
 import { sanitizeName, sortStreams } from "../../kernel/extract.js";
+import { singlePlan } from "../../kernel/plan.js";
+import { defineAdapter, defineDownloadPoints } from "../../adapter-kit/define-adapter.js";
 
 // 卡片的 xsec_token 每次渲染都带在链接里，取档位时必须带上；详情页令牌从地址栏取
 const xhsTokens = new Map();
@@ -147,7 +149,7 @@ export async function xhsResolveDownload(item, stream) {
   }
   const url = (hit && hit.url) || stream.url;
   if (!url) throw new Error("该清晰度不可用");
-  return { url, credentials: "omit", filename: xhsFilename(item, stream) };
+  return singlePlan({ kind: "video", url, credentials: "omit", filename: xhsFilename(item, stream) });
 }
 
 export function xhsParse(raw) {
@@ -158,20 +160,28 @@ export function xhsNormalizeStreams(raw) {
   return xhsBuildStreams(raw && raw.video ? raw.video : raw);
 }
 
-export const xiaohongshuAdapter = {
+export const xiaohongshuAdapter = defineAdapter({
   ...xhsRules,
+  label: "小红书",
   sources: [],
   domSources: [],
   parse: xhsParse,
   normalizeStreams: xhsNormalizeStreams,
   resolveDownload: xhsResolveDownload,
-  // 站点分析：小红书当前只有视频笔记下载点
-  metaTags: {
-    video: ["title", "author", "platform", "id", "quality", "kind", "published"],
-  },
+  // 下载点标准化：小红书当前只有视频笔记下载点
+  downloadPoints: defineDownloadPoints({
+    video: {
+      label: "视频",
+      metaTags: ["title", "author", "platform", "id", "quality", "kind", "published"],
+      sourceUrl: (item) => {
+        const id = String((item && (item.videoId || item.id)) || "");
+        return id ? "https://www.xiaohongshu.com/explore/" + id : "";
+      },
+    },
+  }),
   filename: xhsFilename,
   refresh: xhsRefresh,
   stub: xhsStub,
   loadItem: xhsLoadNote,
   prefetch: xhsPrefetch,
-};
+});

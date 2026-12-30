@@ -1,5 +1,7 @@
 import { ytCardTitle, ytCurrentVideoId, ytPageTitle, ytRules } from "./rules.js";
 import { sanitizeName, sortStreams } from "../../kernel/extract.js";
+import { singlePlan, fmp4Plan } from "../../kernel/plan.js";
+import { defineAdapter, defineDownloadPoints } from "../../adapter-kit/define-adapter.js";
 
 const YT_PLAYER = "https://www.youtube.com/youtubei/v1/player";
 // ytcfg 取不到时兜底（公开网页端 key，多年未变）
@@ -385,20 +387,24 @@ function ytRange(size) {
 function ytPlan(item, stream, videoUrl, audioUrl, videoSize, audioSize) {
   const req = (size) => ({ credentials: "omit", cache: "no-store", headers: { Range: ytRange(size) } });
   if (stream.kind === "mux") {
-    return {
-      merge: "fmp4",
+    return fmp4Plan({
+      kind: "video",
       parts: [
         { url: videoUrl, ...req(videoSize) },
         { url: audioUrl, ...req(audioSize) },
       ],
       filename: ytFilename(item, stream),
-    };
+    });
   }
-  return {
+  const single = req(videoSize);
+  return singlePlan({
+    kind: "video",
     url: videoUrl,
-    ...req(videoSize),
+    credentials: single.credentials,
+    cache: single.cache,
+    headers: single.headers,
     filename: ytFilename(item, stream),
-  };
+  });
 }
 
 // 画面/音轨都探得通才算可用，返回 null 让上层换下一个 client
@@ -461,21 +467,29 @@ export function ytNormalizeStreams(raw) {
   return ytBuildStreams(raw);
 }
 
-export const youtubeAdapter = {
+export const youtubeAdapter = defineAdapter({
   ...ytRules,
+  label: "YouTube",
   sources: [],
   domSources: [],
   parse: ytParse,
   normalizeStreams: ytNormalizeStreams,
   resolveDownload: ytResolveDownload,
-  // 站点分析：YouTube 当前只有视频下载点
-  metaTags: {
-    video: ["title", "author", "platform", "id", "quality", "kind", "published"],
-  },
+  // 下载点标准化：YouTube 当前只有视频下载点
+  downloadPoints: defineDownloadPoints({
+    video: {
+      label: "视频",
+      metaTags: ["title", "author", "platform", "id", "quality", "kind", "published"],
+      sourceUrl: (item) => {
+        const id = String((item && (item.videoId || item.id)) || "");
+        return id ? "https://www.youtube.com/watch?v=" + id : "";
+      },
+    },
+  }),
   filename: ytFilename,
   refresh: ytRefresh,
   stub: ytStub,
   loadItem: ytLoadVideo,
   // 4K 单档可达数百 MB，blob 整份驻留内存不可用；落盘走 File System Access
   streamToDisk: true,
-};
+});

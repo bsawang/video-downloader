@@ -162,11 +162,13 @@ export function start(adapter) {
           // 同步进 download：picker 需要用户点击的激活态，异步解析只能包成 Promise 传进去
           const plan = Promise.resolve().then(() => adapter.resolveDownload(activeItem, stream));
           const name = adapter.filename ? adapter.filename(activeItem, stream) : undefined;
+          const kind = workKind(activeItem, stream);
+          const point = adapter.downloadPoints && adapter.downloadPoints[kind];
           download(plan, {
             streamToDisk: !!adapter.streamToDisk,
-            fileKind: workKind(activeItem, stream),
+            fileKind: kind,
             suggestedName: name,
-            meta: { item: activeItem, stream, platform: adapter.id },
+            meta: { item: activeItem, stream, platform: adapter.id, platformLabel: adapter.label, downloadPoint: point },
           });
         },
       });

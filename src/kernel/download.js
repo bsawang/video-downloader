@@ -1,5 +1,6 @@
 import { mergeFmp4Blobs } from "./merge.js";
 import { parsePlaylist } from "./hls.js";
+import { normalizeDownloadPlan } from "./plan.js";
 import { hasDir, grantDir, openDirWrite, saveDirBlob, namingFormat } from "./settings.js";
 import { dateStamp, allocateBatch, extOf, formatBaseName, renamePlan } from "./naming.js";
 import { buildWorkPayload, workKind } from "./work-info.js";
@@ -165,7 +166,7 @@ export function createDownloader({ nativeFetch, toast, opfs }) {
   }
 
   async function runSingle(plan, writable, opts = {}) {
-    const kind = plan.fileKind || opts.fileKind || "video";
+    const kind = plan.kind || opts.fileKind || "video";
     const payload = payloadFor(opts);
     const appendFmt = payload ? appendFormatFor(plan.filename || opts.suggestedName) : "";
     // 图片/MP3 这类需要整文件重写的格式走内存，不能用目录流式写入
@@ -228,7 +229,7 @@ export function createDownloader({ nativeFetch, toast, opfs }) {
 
   async function runMerged(plan, writable, opts = {}) {
     if (!plan.parts || plan.parts.length < 2) throw new Error("合并计划缺少两路直链");
-    const kind = plan.fileKind || opts.fileKind || "video";
+    const kind = plan.kind || opts.fileKind || "video";
     if (!writable) writable = await dirWritable(opts.dirKind, plan.filename || opts.suggestedName, opts.dirHandle);
     const root = await tempRoot();
     const id = "dl-merge-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8);
@@ -315,7 +316,7 @@ export function createDownloader({ nativeFetch, toast, opfs }) {
   async function runHls(plan, writable, opts = {}) {
     let memoryOutput = null;
     let sink = writable;
-    const kind = plan.fileKind || opts.fileKind || "video";
+    const kind = plan.kind || opts.fileKind || "video";
     if (!sink) sink = await dirWritable(opts.dirKind, plan.filename || opts.suggestedName, opts.dirHandle);
     const credentials = plan.credentials || "omit";
     const headers = plan.headers;
@@ -426,7 +427,7 @@ export function createDownloader({ nativeFetch, toast, opfs }) {
   // 一组小文件顺序保存（图文「全部」）：逐张落盘，某一张失败不影响已经存下的
   async function runSeries(plan, opts = {}) {
     const files = plan.files || [];
-    const kind = plan.fileKind || "image";
+    const kind = plan.kind || "image";
     const dir = { kind, handle: opts.dirHandle };
     let saved = 0;
     for (let i = 0; i < files.length; i++) {
@@ -485,9 +486,10 @@ export function createDownloader({ nativeFetch, toast, opfs }) {
       }
     }
     try {
-      let plan = await planOrPromise;
+      const guessedKind = earlyKind || (meta ? workKind(meta.item, meta.stream) : "") || "video";
+      let plan = normalizeDownloadPlan(await planOrPromise, guessedKind);
       if (!plan) return false;
-      const fileKind = plan.fileKind || earlyKind || (meta ? workKind(meta.item, meta.stream) : "") || "video";
+      const fileKind = plan.kind || guessedKind;
       const formatter = namingFormat(site, fileKind);
       // 点击时还不知道类别的（例如图文），解析出计划后再补一次授权（此时通常仍在激活期内）
       if (!dirKind && hasDir(fileKind)) {
@@ -501,13 +503,13 @@ export function createDownloader({ nativeFetch, toast, opfs }) {
       }
       if (meta) plan = renamePlan(plan, batch, opts.suggestedName, meta, formatter);
       const ctx = { ...opts, fileKind, dirKind: dirKind || opts.dirKind, dirHandle, meta, batch, downloadedAt };
-      if (plan.series && Array.isArray(plan.files)) {
+      if (plan.type === "series") {
         return await runSeries(plan, ctx);
       }
-      if (plan.merge === "fmp4" && Array.isArray(plan.parts)) {
+      if (plan.type === "fmp4") {
         return await runMerged(plan, writable, ctx);
       }
-      if (plan.merge === "hls" && plan.playlist) {
+      if (plan.type === "hls") {
         return await runHls(plan, writable, ctx);
       }
       return await runSingle(plan, writable, ctx);

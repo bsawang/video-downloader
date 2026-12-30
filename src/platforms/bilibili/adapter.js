@@ -1,5 +1,7 @@
 import { biliRules, readBiliPage, biliCardBvid, biliCardTitle } from "./rules.js";
 import { sanitizeName, sortStreams } from "../../kernel/extract.js";
+import { singlePlan, fmp4Plan } from "../../kernel/plan.js";
+import { defineAdapter, defineDownloadPoints } from "../../adapter-kit/define-adapter.js";
 
 const BILI_PLAYURL = "https://api.bilibili.com/x/player/playurl";
 const BILI_VIEW = "https://api.bilibili.com/x/web-interface/view";
@@ -144,14 +146,14 @@ export async function biliResolveDownload(item, stream) {
     const audio = dash.audio || [];
     const audioUrl = audio.length ? dashUrl(pickDashAudio(audio)) : "";
     if (!videoUrl || !audioUrl) throw new Error("该清晰度不可用");
-    return {
-      merge: "fmp4",
+    return fmp4Plan({
+      kind: "video",
       parts: [
         { url: videoUrl, credentials: "omit" },
         { url: audioUrl, credentials: "omit" },
       ],
       filename: biliFilename(item, stream),
-    };
+    });
   }
   if (stream.kind === "video") {
     const resp = await fetch(biliPlayurlUrl(item, stream.qn, BILI_DASH_FNVAL), {
@@ -162,14 +164,14 @@ export async function biliResolveDownload(item, stream) {
     const same = (dash.video || []).filter((v) => Number(v.id) === Number(stream.qn));
     const url = same.length ? dashUrl(pickDashVideo(same)) : "";
     if (!url) throw new Error("该清晰度不可用");
-    return { url, credentials: "omit", filename: biliFilename(item, stream) };
+    return singlePlan({ kind: "video", url, credentials: "omit", filename: biliFilename(item, stream) });
   }
   const resp = await fetch(biliPlayurlUrl(item, stream.qn), { credentials: "include" });
   const json = await resp.json();
   const durl = (json.data && json.data.durl) || [];
   if (!durl.length) throw new Error("该清晰度不可用");
   if (durl.length > 1) throw new Error("分段视频暂不支持（共 " + durl.length + " 段）");
-  return { url: durl[0].url, credentials: "omit", filename: biliFilename(item, stream) };
+  return singlePlan({ kind: "video", url: durl[0].url, credentials: "omit", filename: biliFilename(item, stream) });
 }
 
 // 卡片页只有 bvid，cid 与档位都得现查：view 给 cid/标题/作者，playurl 给档位。
@@ -292,17 +294,26 @@ export async function biliRefresh(store) {
   }
 }
 
-export const bilibiliAdapter = {
+export const bilibiliAdapter = defineAdapter({
   ...biliRules,
+  label: "哔哩哔哩",
   sources: [],
   domSources: [],
   parse: biliParse,
   normalizeStreams: biliNormalizeStreams,
   resolveDownload: biliResolveDownload,
-  // 站点分析：B 站当前只有视频下载点
-  metaTags: {
-    video: ["title", "author", "platform", "id", "quality", "kind", "published"],
-  },
+  // 下载点标准化：B 站当前只有视频下载点
+  downloadPoints: defineDownloadPoints({
+    video: {
+      label: "视频",
+      metaTags: ["title", "author", "platform", "id", "quality", "kind", "published"],
+      sourceUrl: (item) => {
+        const bvid = item && item.bvid;
+        if (!bvid) return "";
+        return "https://www.bilibili.com/video/" + bvid + (item.page > 1 ? "?p=" + item.page : "");
+      },
+    },
+  }),
   filename: biliFilename,
   refresh: biliRefresh,
   stub: biliStub,
@@ -310,4 +321,4 @@ export const bilibiliAdapter = {
   prefetch: biliPrefetch,
   // 长视频有 3GB+ 的单文件，blob 会整份驻留内存；落盘走 File System Access。
   streamToDisk: true,
-};
+});

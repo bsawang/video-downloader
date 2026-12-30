@@ -10,7 +10,6 @@ import {
   NAMING_KINDS,
 } from "./settings.js";
 import { NAMING_TAG_GROUPS, namingTagGroups, formatBaseName } from "./naming.js";
-import { platformLabel } from "./work-info.js";
 
 // 设置面板：TM 在 @grant none 下没有原生菜单可用，界面只能自己画；
 // 用 Shadow DOM 隔离站点样式，避免被播放器/弹层的全局 CSS 污染。
@@ -73,23 +72,26 @@ button.act.ghost:hover{background:#374151;color:#f3f4f6}
 
 let settingsHost = null;
 let activeSite = "";
+let activeLabel = "";
 let activeKind = "video";
-let activeMetaTags = null;
+let activeDownloadPoints = null;
 
 export function setSettingsAdapter(adapter) {
   if (!adapter) return;
   if (typeof adapter === "string") {
     activeSite = adapter;
-    activeMetaTags = null;
+    activeLabel = adapter;
+    activeDownloadPoints = null;
   } else {
     activeSite = String(adapter.id || "");
-    activeMetaTags = adapter.metaTags || null;
+    activeLabel = String(adapter.label || activeSite);
+    activeDownloadPoints = adapter.downloadPoints || null;
   }
 }
 
 function availableKinds() {
-  if (!activeMetaTags) return NAMING_KINDS;
-  const kinds = NAMING_KINDS.filter((k) => Array.isArray(activeMetaTags[k]) && activeMetaTags[k].length);
+  if (!activeDownloadPoints) return NAMING_KINDS;
+  const kinds = NAMING_KINDS.filter((k) => activeDownloadPoints[k]);
   return kinds.length ? kinds : NAMING_KINDS;
 }
 
@@ -141,7 +143,7 @@ function renderNamingPreview(root) {
   const input = root.querySelector(".fmt");
   const formatter = input.value.trim() || DEFAULT_NAMING_FORMAT;
   const sample = PREVIEW_SAMPLES[activeKind] || PREVIEW_SAMPLES.video;
-  const meta = { ...sample.meta, platform: activeSite || sample.meta.platform };
+  const meta = { ...sample.meta, platform: activeSite || sample.meta.platform, platformLabel: activeLabel };
   const lines = [];
   for (let i = 0; i < sample.lines; i++) {
     const base = formatBaseName(formatter, meta, sample.batch);
@@ -151,7 +153,7 @@ function renderNamingPreview(root) {
     .map((name) => `<div class="file-line"><span class="dot"></span><code>${escapeHtml(name)}</code></div>`)
     .join("");
   const tokens = [...new Set([...formatter.matchAll(/\{([a-zA-Z0-9_]+)\}/g)].map((m) => m[1]))];
-  const available = new Set(namingTagGroups(activeMetaTags, activeKind).flatMap((g) => g.items.map((i) => i.tag)));
+  const available = new Set(namingTagGroups(activeDownloadPoints, activeKind).flatMap((g) => g.items.map((i) => i.tag)));
   const unknown = tokens.filter((k) => !PREVIEW_KNOWN_TAGS.has(k));
   const unavailable = tokens.filter((k) => PREVIEW_KNOWN_TAGS.has(k) && !available.has(k));
   const notes = [];
@@ -187,7 +189,7 @@ function renderRows(root) {
 function renderTagMenu(root) {
   const menu = root.querySelector('[data-role="tag-menu"]');
   if (!menu) return;
-  menu.innerHTML = namingTagGroups(activeMetaTags, activeKind)
+  menu.innerHTML = namingTagGroups(activeDownloadPoints, activeKind)
     .map(
       (g) => `
       <div class="tag-group">${g.group}</div>
@@ -223,7 +225,7 @@ export function openSettings(adapter) {
   host.setAttribute("data-dl-settings", "1");
   host.style.cssText = "position:fixed;inset:0;z-index:2147483646;";
   const root = host.attachShadow({ mode: "open" });
-  const siteLabel = activeSite ? platformLabel(activeSite) : "";
+  const siteLabel = activeLabel;
   root.innerHTML = `
     <style>${PANEL_CSS}</style>
     <div class="mask">

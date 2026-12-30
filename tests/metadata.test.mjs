@@ -129,7 +129,7 @@ test("命名设置：按站点与类型独立保存，空值回落默认，兼�
   assert.equal(settings.namingFormat("douyin", "video"), "VD_{date}_{seq}");
 });
 
-test("命名标签：可选通配符按站点与类型区分（由适配器 metaTags 声明）", () => {
+test("命名标签：可选通配符按站点与类型区分（由适配器 downloadPoints 声明）", () => {
   const adapters = {
     douyin: douyinAdapter,
     bilibili: bilibiliAdapter,
@@ -137,10 +137,11 @@ test("命名标签：可选通配符按站点与类型区分（由适配器 meta
     youtube: youtubeAdapter,
     dushe: dusheAdapter,
   };
-  const tags = (adapter, kind) => naming.namingTagGroups(adapter.metaTags, kind).flatMap((g) => g.items.map((i) => i.tag));
+  const tags = (adapter, kind) =>
+    naming.namingTagGroups(adapter.downloadPoints, kind).flatMap((g) => g.items.map((i) => i.tag));
   const common = ["date", "seq", "title", "platform", "id", "kind"];
   for (const [site, adapter] of Object.entries(adapters)) {
-    for (const kind of Object.keys(adapter.metaTags)) {
+    for (const kind of Object.keys(adapter.downloadPoints)) {
       const list = tags(adapter, kind);
       for (const tag of common) assert.ok(list.includes(tag), `${site}/${kind} 应包含 ${tag}`);
       assert.equal(list.includes("quality"), kind === "video", `${site}/${kind} quality`);
@@ -149,14 +150,16 @@ test("命名标签：可选通配符按站点与类型区分（由适配器 meta
       assert.equal(list.includes("published"), kind === "video" && site !== "dushe", `${site}/${kind} published`);
     }
   }
-  assert.deepEqual(Object.keys(douyinAdapter.metaTags).sort(), ["audio", "image", "video"]);
+  assert.deepEqual(Object.keys(douyinAdapter.downloadPoints).sort(), ["audio", "image", "video"]);
   for (const adapter of [bilibiliAdapter, xiaohongshuAdapter, youtubeAdapter, dusheAdapter]) {
-    assert.deepEqual(Object.keys(adapter.metaTags), ["video"]);
+    assert.deepEqual(Object.keys(adapter.downloadPoints), ["video"]);
   }
   assert.deepEqual(tags(douyinAdapter, "audio").filter((t) => ["quality", "published", "music"].includes(t)), ["music"]);
   assert.ok(!tags(douyinAdapter, "image").includes("music"));
   assert.ok(tags(douyinAdapter, "video").includes("published"));
   assert.ok(!tags(dusheAdapter, "video").includes("author"));
+  assert.ok(douyinAdapter.downloadPoints.video.sourceUrl({ videoId: "123" }).includes("/video/123"));
+  assert.ok(douyinAdapter.downloadPoints.image.sourceUrl({ videoId: "123" }).includes("/note/123"));
 });
 
 test("VD 命名：日期戳、批次名、扩展名与系列后缀", () => {
@@ -194,6 +197,7 @@ test("命名格式：标签替换、空标签清理、非法字符与未知标�
     },
     stream: { label: "1080p" },
     platform: "bilibili",
+    platformLabel: "哔哩哔哩",
   };
   const batch = { date: "20261221", seq: 3, name: "VD_20261221_003" };
   assert.equal(
@@ -298,6 +302,8 @@ test("字段表：作品信息按标准 fields 输出，空字段跳过、来源
       item: { videoId: "7600000000000000001", title: "完整标题", author: "作者甲", desc: "完整文案", tags: ["#a"], music: { title: "配乐", author: "歌手" } },
       stream: { label: "1080p" },
       platform: "douyin",
+      platformLabel: douyinAdapter.label,
+      downloadPoint: douyinAdapter.downloadPoints.video,
     },
     { name: "VD_20261221_001", date: "20261221", seq: 1 },
     { downloadedAt: "2026-12-21T02:30:00.000Z" }
@@ -324,23 +330,53 @@ test("字段表：作品信息按标准 fields 输出，空字段跳过、来源
 test("字段表：各平台来源地址与图文序号/分P", () => {
   const bili = fieldsOf(
     workInfo.buildWorkPayload(
-      { item: { videoId: "cid1", bvid: "BV1xx", page: 2, pageCount: 3, part: "英", title: "t" }, stream: { label: "高清 1080P" }, platform: "bilibili" },
+      {
+        item: { videoId: "cid1", bvid: "BV1xx", page: 2, pageCount: 3, part: "英", title: "t" },
+        stream: { label: "高清 1080P" },
+        platform: "bilibili",
+        platformLabel: bilibiliAdapter.label,
+        downloadPoint: bilibiliAdapter.downloadPoints.video,
+      },
       { name: "VD_20261221_002" }
     )
   );
   assert.equal(bili.sourceUrl, "https://www.bilibili.com/video/BV1xx?p=2");
   assert.equal(bili.part, "P2 英 / 3");
   const xhs = fieldsOf(
-    workInfo.buildWorkPayload({ item: { videoId: "note123", title: "t" }, stream: { label: "720p" }, platform: "xiaohongshu" }, { name: "b" })
+    workInfo.buildWorkPayload(
+      {
+        item: { videoId: "note123", title: "t" },
+        stream: { label: "720p" },
+        platform: "xiaohongshu",
+        platformLabel: xiaohongshuAdapter.label,
+        downloadPoint: xiaohongshuAdapter.downloadPoints.video,
+      },
+      { name: "b" }
+    )
   );
   assert.equal(xhs.sourceUrl, "https://www.xiaohongshu.com/explore/note123");
   const yt = fieldsOf(
-    workInfo.buildWorkPayload({ item: { videoId: "abc", title: "t" }, stream: { label: "1080p" }, platform: "youtube" }, { name: "b" })
+    workInfo.buildWorkPayload(
+      {
+        item: { videoId: "abc", title: "t" },
+        stream: { label: "1080p" },
+        platform: "youtube",
+        platformLabel: youtubeAdapter.label,
+        downloadPoint: youtubeAdapter.downloadPoints.video,
+      },
+      { name: "b" }
+    )
   );
   assert.equal(yt.sourceUrl, "https://www.youtube.com/watch?v=abc");
   const series = fieldsOf(
     workInfo.buildWorkPayload(
-      { item: { videoId: "n1", title: "t", images: ["u1", "u2"] }, stream: { kind: "all", label: "全部（2 张）" }, platform: "douyin" },
+      {
+        item: { videoId: "n1", title: "t", images: ["u1", "u2"] },
+        stream: { kind: "all", label: "全部（2 张）" },
+        platform: "douyin",
+        platformLabel: douyinAdapter.label,
+        downloadPoint: douyinAdapter.downloadPoints.image,
+      },
       { name: "b" },
       { index: 2, total: 2 }
     )
@@ -368,7 +404,13 @@ test("下载：VD 命名 + MP4 尾部内嵌字段表，文件名批次与元数�
       { url: "https://cdn/v.mp4", filename: "作者_标题_1080p.mp4" },
       {
         suggestedName: "作者_标题_1080p.mp4",
-        meta: { item: { videoId: "7600000000000000001", title: "标题", author: "作者甲" }, stream: { label: "1080p" }, platform: "douyin" },
+        meta: {
+          item: { videoId: "7600000000000000001", title: "标题", author: "作者甲" },
+          stream: { label: "1080p" },
+          platform: "douyin",
+          platformLabel: douyinAdapter.label,
+          downloadPoint: douyinAdapter.downloadPoints.video,
+        },
       }
     );
     assert.equal(ok, true);
@@ -405,7 +447,15 @@ test("下载：自定义命名格式仍写元数据", async () => {
     const download = createDownloader({ nativeFetch, toast: () => {} });
     const ok = await download(
       { url: "https://cdn/v.mp4", filename: "作者_标题_1080p.mp4" },
-      { meta: { item: { videoId: "1", title: "标题", author: "作者" }, stream: { label: "1080p" }, platform: "youtube" } }
+      {
+        meta: {
+          item: { videoId: "1", title: "标题", author: "作者" },
+          stream: { label: "1080p" },
+          platform: "youtube",
+          platformLabel: youtubeAdapter.label,
+          downloadPoint: youtubeAdapter.downloadPoints.video,
+        },
+      }
     );
     assert.equal(ok, true);
     assert.equal(dom.clicked[0].download, "作者_标题_1080p.mp4");

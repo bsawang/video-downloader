@@ -106,7 +106,8 @@ test("配乐下载按地址扩展名命名，凭据 omit", async () => {
   );
   assert.equal(plan.url, MUSIC_URL);
   assert.equal(plan.credentials, "omit");
-  assert.equal(plan.fileKind, "audio");
+  assert.equal(plan.kind, "audio");
+  assert.equal(plan.type, "single");
   assert.equal(plan.filename, "龙小旭_@龙小旭创作的原声.mp3");
 });
 
@@ -192,16 +193,16 @@ test("图文 stub：「全部」排第一，后面逐张；普通锚点不生效
 test("图文下载：全部走一组文件，单张按序号命名", async () => {
   const item = douyinAdapter.stub("1", noteCard(NOTE_INFO), { note: true });
   const all = douyinAdapter.resolveDownload(item, item.streams[0]);
-  assert.equal(all.series, true);
+  assert.equal(all.type, "series");
   assert.deepEqual(
     all.files.map((f) => f.filename),
     ["御弟哥哥_18 夏日。#人造人18号 #龙珠Z_1.webp", "御弟哥哥_18 夏日。#人造人18号 #龙珠Z_2.webp"]
   );
   assert.equal(all.files[0].credentials, "omit");
-  // 下载目录按类别分派：图片计划必须自带 fileKind，否则会被当成视频写进视频目录
-  assert.equal(all.fileKind, "image");
+  // 下载目录按类别分派：图片计划必须自带 kind，否则会被当成视频写进视频目录
+  assert.equal(all.kind, "image");
   const one = douyinAdapter.resolveDownload(item, item.streams[2]);
   assert.equal(one.url, item.images[1]);
-  assert.equal(one.fileKind, "image");
+  assert.equal(one.kind, "image");
   assert.match(one.filename, /_2\.webp$/);
 });

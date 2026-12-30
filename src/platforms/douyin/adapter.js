@@ -1,5 +1,7 @@
 import { rules, sources, readAwemeInfo, readCreatorMusic, readNoteImages } from "./rules.js";
 import { normalizeQuality, sortStreams, sanitizeName } from "../../kernel/extract.js";
+import { singlePlan, seriesPlan } from "../../kernel/plan.js";
+import { defineAdapter, defineDownloadPoints } from "../../adapter-kit/define-adapter.js";
 
 function normalizeStreams(raw) {
   const video = raw && raw.video;
@@ -49,40 +51,42 @@ function parse(raw) {
 function resolveDownload(item, stream) {
   // 配乐原声：CDN 直给的文件，浏览器内不转码，扩展名按实际容器定
   if (item && item.music) {
-    return Promise.resolve(musicExt(stream.url)).then((ext) => ({
-      url: stream.url,
-      credentials: "omit",
-      fileKind: "audio",
-      filename: sanitizeName((item.author ? item.author + "_" : "") + (item.title || "配乐")) + "." + ext,
-    }));
+    return Promise.resolve(musicExt(stream.url)).then((ext) =>
+      singlePlan({
+        kind: "audio",
+        url: stream.url,
+        credentials: "omit",
+        filename: sanitizeName((item.author ? item.author + "_" : "") + (item.title || "配乐")) + "." + ext,
+      })
+    );
   }
   // 图文：每条 stream 是一张图，「全部」走一组文件顺序保存
   if (item && item.images) {
     const base = sanitizeName((item.author ? item.author + "_" : "") + (item.title || "图文"));
     if (stream.kind === "all") {
-      return {
-        series: true,
-        fileKind: "image",
+      return seriesPlan({
+        kind: "image",
         files: item.images.map((url, i) => ({
           url,
           credentials: "omit",
           filename: base + "_" + (i + 1) + imageExt(url),
         })),
-      };
+      });
     }
     const index = typeof stream.index === "number" ? stream.index : 0;
-    return {
+    return singlePlan({
+      kind: "image",
       url: stream.url,
       credentials: "omit",
-      fileKind: "image",
       filename: base + "_" + (index + 1) + imageExt(stream.url),
-    };
+    });
   }
-  return {
+  return singlePlan({
+    kind: "video",
     url: stream.url,
     credentials: "omit",
     filename: sanitizeName(item.author + "_" + item.title + "_" + stream.label) + ".mp4",
-  };
+  });
 }
 
 function imageExt(url) {
@@ -177,20 +181,45 @@ const domSources = [
   },
 ];
 
-export const douyinAdapter = {
+export const douyinAdapter = defineAdapter({
   ...rules,
+  label: "抖音",
   sources,
   domSources,
   parse,
   normalizeStreams,
   resolveDownload,
-  // 站点分析：抖音各下载类型实际能拿到的命名元数据字段
-  metaTags: {
-    video: ["title", "author", "platform", "id", "quality", "kind", "published"],
-    image: ["title", "author", "platform", "id", "kind"],
-    audio: ["title", "author", "platform", "id", "kind", "music"],
-  },
+  // 下载点标准化：站点分析得到的各类型可用命名字段与来源地址
+  downloadPoints: defineDownloadPoints({
+    video: {
+      label: "视频",
+      metaTags: ["title", "author", "platform", "id", "quality", "kind", "published"],
+      sourceUrl: (item) => {
+        const id = String((item && (item.videoId || item.id)) || "");
+        return id ? "https://www.douyin.com/video/" + id : "";
+      },
+    },
+    image: {
+      label: "图片",
+      metaTags: ["title", "author", "platform", "id", "kind"],
+      sourceUrl: (item) => {
+        const id = String((item && (item.videoId || item.id)) || "");
+        return id ? "https://www.douyin.com/note/" + id : "";
+      },
+    },
+    audio: {
+      label: "配乐",
+      metaTags: ["title", "author", "platform", "id", "kind", "music"],
+      sourceUrl: () => {
+        try {
+          return String((globalThis.location && globalThis.location.href) || "");
+        } catch (e) {
+          return "";
+        }
+      },
+    },
+  }),
   // 只有配乐/图文卡片需要占位条目：它们的档位不在仓库、也不在网络响应里
   stub: (videoId, el, rule) =>
     rule && rule.music ? musicItem(videoId, el) : rule && rule.note ? noteItem(videoId, el) : null,
-};
+});

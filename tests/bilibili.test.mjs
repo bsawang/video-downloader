@@ -311,7 +311,8 @@ test("biliResolveDownload 合并档返回画面 + 音轨两路", async () => {
       { bvid: "BV1", cid: "1", author: "up", title: "t", page: 1, pageCount: 1, part: "" },
       { label: "高清 1080P", qn: 80, kind: "mux" }
     );
-    assert.equal(plan.merge, "fmp4");
+    assert.equal(plan.type, "fmp4");
+    assert.equal(plan.kind, "video");
     assert.deepEqual(
       plan.parts.map((p) => [p.url, p.credentials]),
       [
